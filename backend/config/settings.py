@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
+    "drf_spectacular",
     "apps.core",
     "apps.accounts",
     "apps.catalog",
@@ -52,6 +53,8 @@ MIDDLEWARE = [
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 APPEND_SLASH = False
+# Only the API reference page is a template.
+TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 DATABASES = {
@@ -102,7 +105,27 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": ["apps.core.throttling.TokenBucketThrottle"],
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.PagePagination",
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
+    "DEFAULT_SCHEMA_CLASS": "apps.core.api_docs.DocumentedSchema",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Prahar API",
+    "VERSION": "1.0.0",
+    "DESCRIPTION": (
+        "Every failed request answers with `{\"error\": {\"code\", \"message\", \"fields\"?}}`. "
+        "Prices are in paise and times in UTC.\n\n"
+        "**To try it:** run *Sign in to a demo account*, copy `access`, and paste it into Authorize."
+    ),
+    "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "BookingStatus": "apps.bookings.models.Booking.Status",
+        "SessionStatus": "apps.catalog.models.Session.Status",
+        "WaitlistStatus": "apps.waitlist.models.WaitlistEntry.Status",
+        "WritableSessionStatus": [("draft", "Draft"), ("published", "Published")],
+    },
+    "SWAGGER_UI_DIST": "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.29.0",
+    "SWAGGER_UI_FAVICON_HREF": "/favicon.svg",
 }
 
 SIMPLE_JWT = {

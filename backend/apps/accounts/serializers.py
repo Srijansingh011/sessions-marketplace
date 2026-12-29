@@ -18,7 +18,7 @@ class PublicUserSerializer(serializers.ModelSerializer):
         model = User
         fields = ["id", "name", "bio", "avatar_url"]
 
-    def get_avatar_url(self, user):
+    def get_avatar_url(self, user) -> str:
         return avatar_url(user)
 
 

@@ -7,7 +7,7 @@ from apps.accounts.models import OAuthIdentity, User
 from apps.accounts.oauth import GitHubProvider, GoogleProvider, OAuthProfile
 from apps.core.exceptions import DomainError
 
-from .base import ApiTestCase, client_for, make_session, make_user
+from .base import ApiTestCase, api_operations, client_for, make_session, make_user
 
 KEYS = {name: {"client_id": "id", "client_secret": "secret"} for name in ("google", "github")}
 
@@ -84,6 +84,22 @@ class RoleTests(ApiTestCase):
         for path in ("sessions", "bookings", "overview"):
             self.assertEqual(client.get(f"/api/creator/{path}").status_code, 403, path)
         self.assertEqual(client.post("/api/creator/sessions", {}).status_code, 403)
+
+    def test_every_creator_endpoint_refuses_everyone_else(self):
+        """Walks the whole URL map, so a new endpoint without the role check fails here."""
+        session = make_session()
+        checked = 0
+        for route, method in api_operations():
+            if not route.startswith("/api/creator/"):
+                continue
+            url = route.replace("{session_id}", str(session.pk))
+            for user, expected in ((None, 401), (make_user(), 403)):
+                response = getattr(client_for(user), method.lower())(url)
+                self.assertEqual(response.status_code, expected, f"{method} {route}")
+            checked += 1
+        self.assertGreaterEqual(checked, 9)
+        session.refresh_from_db()
+        self.assertEqual(session.status, "published")
 
     def test_role_cannot_be_set_through_the_profile(self):
         user = make_user()

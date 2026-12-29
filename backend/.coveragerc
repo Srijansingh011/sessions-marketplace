@@ -1,0 +1,8 @@
+[run]
+source = apps, config
+omit = */migrations/*
+data_file = /tmp/.coverage
+
+[report]
+skip_covered = true
+skip_empty = true

@@ -177,9 +177,15 @@ class PaidBookingTests(ApiTestCase):
 
 
 class LastSeatTests(Helpers, TransactionTestCase):
+    def test_two_people_after_the_last_seat(self):
+        self.assertEqual(self.race(seats=1, people=2), (1, 1))
+
     def test_parallel_requests_cannot_oversell(self):
-        session = make_session(capacity=3)
-        users = [make_user() for _ in range(12)]
+        self.assertEqual(self.race(seats=3, people=12), (3, 9))
+
+    def race(self, seats, people):
+        session = make_session(capacity=seats)
+        users = [make_user() for _ in range(people)]
 
         def book(user):
             try:
@@ -187,6 +193,6 @@ class LastSeatTests(Helpers, TransactionTestCase):
             finally:
                 connection.close()
 
-        with ThreadPoolExecutor(12) as pool:
+        with ThreadPoolExecutor(people) as pool:
             codes = list(pool.map(book, users))
-        self.assertEqual((codes.count(201), codes.count(409)), (3, 9))
+        return codes.count(201), codes.count(409)

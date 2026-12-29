@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from django.test import TestCase, override_settings
 from django.utils import timezone
+from drf_spectacular.generators import EndpointEnumerator
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -86,6 +87,13 @@ def client_for(user=None):
     if user:
         client.force_authenticate(user)
     return client
+
+
+def api_operations():
+    """Every (path, method) the API answers, read from the URL map."""
+    for path, _, method, _ in EndpointEnumerator().get_api_endpoints():
+        if path not in ("/api/docs", "/api/schema"):
+            yield path, method
 
 
 class Helpers:

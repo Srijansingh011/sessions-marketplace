@@ -35,10 +35,10 @@ class SessionSerializer(serializers.ModelSerializer):
             "creator",
         ]
 
-    def get_cover_url(self, session):
+    def get_cover_url(self, session) -> str:
         return media_url(session.cover_key)
 
-    def get_seats_left(self, session):
+    def get_seats_left(self, session) -> int:
         """Seats anyone can book now. Freed seats go to the waitlist first."""
         kept = session.seats_taken + session.seats_offered + session.waitlist_size
         return max(0, session.capacity - kept)

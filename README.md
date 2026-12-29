@@ -1,7 +1,15 @@
 # Prahar: a sessions marketplace
 
+[![CI](https://github.com/Srijansingh011/sessions-marketplace/actions/workflows/ci.yml/badge.svg)](https://github.com/Srijansingh011/sessions-marketplace/actions/workflows/ci.yml)
+
 Sign in with Google or GitHub, browse live wellbeing sessions, and book a seat. Creators publish
 sessions and see who booked. Built for the Ahoum full-stack assignment.
+
+![Home page](docs/screenshots/home.jpg)
+
+**[Watch the two-minute walkthrough](docs/demo.webm)** (no sound, captions on screen), or jump to
+[Run it](#run-it) · [Screenshots](#screenshots) · [Architecture](#architecture) · [API](#api) ·
+[Tests](#tests)
 
 | Layer | Choice |
 | --- | --- |
@@ -28,6 +36,19 @@ If port 8080 is taken, change `APP_PORT` **and** `PUBLIC_URL` in `.env`.
 
 With the defaults you can use the demo accounts and free sessions straight away. Google, GitHub and
 Razorpay switch on when you add their keys and run `docker-compose up -d` again.
+
+## Screenshots
+
+Taken from a fresh clone with the default settings.
+
+| | |
+| --- | --- |
+| ![Catalog](docs/screenshots/sessions.jpg) Catalog with search and filters | ![Session](docs/screenshots/session.jpg) Session page and booking |
+| ![Recommendations](docs/screenshots/recommendations.jpg) Recommendations, each with its reason | ![Ticket](docs/screenshots/ticket.jpg) Ticket after booking |
+| ![Creator dashboard](docs/screenshots/creator-dashboard.jpg) Creator dashboard | ![My Wellness Journey](docs/screenshots/journey.jpg) My Wellness Journey |
+| ![Sign in](docs/screenshots/login.jpg) Sign in with OAuth or a demo account | ![API reference](docs/screenshots/api-docs.jpg) API reference |
+
+<img src="docs/screenshots/home-mobile.jpg" alt="Home page on a phone" width="260">
 
 ## OAuth setup
 
@@ -82,15 +103,18 @@ browser -> nginx -+-> /        frontend  (static React build)
 worker (Celery) <- Redis queue <- backend; works on the same PostgreSQL
 ```
 
-The backend is MVC with a service and a repository layer. A request passes through:
+The backend is Django REST Framework with a service and a repository layer. A request passes through:
 
 | Layer | File in each app | Job |
 | --- | --- | --- |
-| Controller | `controllers.py` | HTTP only: parse, authorise, respond |
-| View | `serializers.py` | Input validation and the JSON sent back |
-| Service | `services.py` | Business rules and transactions |
-| Repository | `repositories.py` | All database queries |
-| Model | `models.py` | Tables and constraints |
+| Views (HTTP handling) | `controllers.py` | DRF `APIView` classes: authenticate, check permissions, call a service, choose the status code |
+| Serializers (validation and representation) | `serializers.py` | Validate what comes in and shape the JSON that goes out |
+| Services | `services.py` | Business rules and transactions |
+| Repositories | `repositories.py` | Database queries |
+| Models | `models.py` | Tables and constraints |
+
+The view classes are named `...Controller` because they fill the controller role of MVC. In Django's own
+terms they are plain DRF views.
 
 ```
 backend/apps/
@@ -108,6 +132,63 @@ frontend/src/
   components/ shared UI; ui/ is shadcn, reactbits/ is React Bits
   lib/        API client, types, formatting, image slots
 ```
+
+## API
+
+The interactive reference is at <http://localhost:8080/api/docs>, and the OpenAPI file is at
+`/api/schema`. To try endpoints there, run **Sign in to a demo account**, copy `access` from the answer
+and paste it into **Authorize**. (The page loads Swagger UI from a CDN, so it needs internet access.)
+
+| Area | Endpoints under `/api` |
+| --- | --- |
+| Sign-in | `GET auth/options` · `POST auth/{provider}/start`, `auth/{provider}/callback`, `auth/demo`, `auth/refresh`, `auth/logout` |
+| Profile | `GET PATCH me` · `POST me/avatar`, `me/become-creator` |
+| Catalog | `GET sessions`, `sessions/{id}`, `recommendations` |
+| Bookings | `GET POST bookings` · `GET bookings/{id}` · `POST bookings/{id}/cancel` |
+| Payments | `POST bookings/{id}/checkout`, `payments/verify`, `payments/webhook` |
+| Waitlist | `GET POST waitlist` · `DELETE waitlist/{session_id}` |
+| Creators only | `GET POST creator/sessions` · `GET PATCH DELETE creator/sessions/{id}` · `POST creator/sessions/{id}/cover`, `creator/sessions/{id}/cancel` · `GET creator/bookings`, `creator/overview` |
+| After a session | `GET journey` · `PUT DELETE bookings/{id}/review` · `PUT bookings/{id}/reflection` · `GET creators/{id}/reviews` · `GET favourites` · `PUT DELETE favourites/{creator_id}` |
+| Notifications | `GET notifications` · `POST notifications/read` |
+
+Every failed request answers with `{"error": {"code", "message", "fields"?}}`.
+
+## Tests
+
+81 backend tests cover **91%** of the backend's statements, against real PostgreSQL and Redis. Razorpay's
+HTTP API is replaced by a fake, but signatures go through the real code.
+
+| Claim | Checked by |
+| --- | --- |
+| Two people after the last seat: one gets it, the other gets a 409 | `LastSeatTests`, with truly parallel requests |
+| Cancelling refunds the payment, whether the guest or the creator cancels | `PaidBookingTests` |
+| A failed refund is retried, and never paid twice | `PaidBookingTests` |
+| Adding seats offers them to the waitlist first | `OfferTests` |
+| Normal users and visitors are refused on **every** creator endpoint | `RoleTests`, which walks the whole URL map |
+| Forged or mismatched payments never confirm a booking | `PaidBookingTests` |
+| Private reflections never reach anyone else | `ReflectionTests` |
+| Every endpoint is in the API reference | `ApiDocsTests` |
+
+Least covered are the calls to Google and GitHub (68%), object storage (59%) and the live Razorpay client
+(76%), because the tests don't call outside services. There are no automated frontend tests beyond the
+type check, lint and build.
+
+[GitHub Actions](.github/workflows/ci.yml) runs on every push: the backend tests with coverage (it fails
+below 85%), the frontend lint and build, and the whole stack from `.env.example`. That last job starts
+Docker Compose with no OAuth keys and uses the app from outside with `scripts/smoke_test.py`.
+
+```sh
+# Backend tests, with the stack running
+docker-compose exec backend python manage.py test tests
+
+# The same with coverage
+docker-compose exec -u root backend sh -c "pip install -r requirements-dev.txt && coverage run manage.py test tests && coverage report"
+
+# Use a freshly started stack from the outside (adds a session to its data)
+python scripts/smoke_test.py http://localhost:8080
+```
+
+## Design notes
 
 ### Decisions worth knowing
 
@@ -216,9 +297,6 @@ not in this repository, and built-in artwork takes their place. To use your own,
 ## Development
 
 ```sh
-# Backend tests (need the stack running)
-docker-compose exec backend python manage.py test tests
-
 # Frontend with hot reload, using the API from the running stack
 cd frontend && npm install && npm run dev
 ```
