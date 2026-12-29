@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import SpotlightCard from '@/components/reactbits/SpotlightCard'
 import { Cover } from '@/components/cover'
@@ -9,7 +10,8 @@ function seatsLabel(session: Session) {
   return session.seats_left <= 5 ? `${session.seats_left} seats left` : ''
 }
 
-export function SessionCard({ session }: { session: Session }) {
+/** `reason` marks the card as a recommendation and says why it was picked. */
+export function SessionCard({ session, reason }: { session: Session; reason?: string }) {
   const seats = seatsLabel(session)
   return (
     <SpotlightCard
@@ -20,12 +22,17 @@ export function SessionCard({ session }: { session: Session }) {
     >
       <Link
         to={`/sessions/${session.id}`}
-        className="group flex h-full flex-col rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="group relative flex h-full flex-col rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <Cover
           session={session}
           className="aspect-[16/10] rounded-t-xl [&>*]:transition-transform [&>*]:duration-700 group-hover:[&>*]:scale-105"
         />
+        {reason && (
+          <span className="absolute top-3 left-3 rounded-full bg-marigold px-3 py-1 text-xs font-semibold text-ink">
+            Recommended
+          </span>
+        )}
         <div className="flex flex-1 flex-col p-5">
           <p className="flex justify-between gap-3 text-sm text-muted-foreground">
             <span>
@@ -39,6 +46,12 @@ export function SessionCard({ session }: { session: Session }) {
           <p className="mt-2 line-clamp-2 text-[0.95rem] text-muted-foreground">
             {session.summary}
           </p>
+          {reason && (
+            <p className="mt-3 flex items-start gap-2 text-sm text-marigold">
+              <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              {reason}
+            </p>
+          )}
           <p className="mt-auto flex items-baseline justify-between gap-3 pt-5 text-sm">
             <span className="text-muted-foreground">
               {CATEGORIES[session.category]}, {session.duration_minutes} min

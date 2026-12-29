@@ -15,12 +15,23 @@ class User(AbstractBaseUser):
         USER = "user", "User"
         CREATOR = "creator", "Creator"
 
+    class Interest(models.TextChoices):
+        MEDITATION = "meditation", "Meditation"
+        YOGA = "yoga", "Yoga"
+        STRESS = "stress", "Stress management"
+        SLEEP = "sleep", "Better sleep"
+        MENTAL_WELLNESS = "mental_wellness", "Mental wellness"
+        SPIRITUAL = "spiritual", "Spiritual growth"
+        FITNESS = "fitness", "Fitness"
+
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=120)
     bio = models.CharField(max_length=500, blank=True)
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.USER)
     avatar_key = models.CharField(max_length=200, blank=True)  # uploaded by the user
     provider_avatar_url = models.URLField(max_length=500, blank=True)  # fallback from OAuth
+    # Interest values. Null means never asked; an empty list means they skipped.
+    interests = models.JSONField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

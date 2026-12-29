@@ -65,7 +65,8 @@ Use Razorpay's published test cards or test UPI ids in the payment window.
 1. **Log in.** Click Sign in and use Google or GitHub, or **Demo creator**.
 2. **Create a session.** Creator dashboard > New session. Fill it in, add a cover, and publish. (A
    normal account becomes a creator under Profile > Become a creator.)
-3. **Book it.** Sign out and sign in as **Demo user**. Open the session and click Book now. Free
+3. **Book it.** Sign out and sign in as **Demo user**. Pick some interests to get a
+   **Recommended for you** row on the home page. Open the session and click Book now. Free
    sessions confirm at once; paid ones open Razorpay.
 4. **See both sides.** The ticket is under My bookings, and the creator sees the booking on their
    dashboard. Cancelling frees the seat and refunds any payment.
@@ -118,6 +119,17 @@ frontend/src/
 - **Uploads** are decoded and re-encoded to WebP, so only real images reach storage.
 - **MinIO image.** MinIO withdrew its official Docker images, so this uses Chainguard's build,
   pinned by digest.
+
+### Recommendations
+
+Signed-in people pick interests (asked once on the home page, editable under Profile). The API then
+ranks upcoming sessions they can still book and returns the best three, each with its reason, such as
+"Matches your goal: better sleep".
+
+It is a transparent scoring step rather than a trained model, which suits a new marketplace with
+little booking history. Points come from the session's category, from words in its title, summary and
+description, and from categories the person booked before. The rules are in
+`backend/apps/catalog/recommendations.py`; interests are private and never appear on public profiles.
 
 ### Rate limiting: token bucket or leaky bucket?
 

@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth'
 import { useCatalog } from '@/features/queries'
+import { Recommendations } from '@/features/recommendations'
 import { CATEGORIES, timeZoneName } from '@/lib/format'
 import { images } from '@/lib/images'
 import { GLIDE_THEME } from '@/lib/theme'
@@ -121,6 +122,7 @@ export default function Home() {
       <Hero />
       <CategoryBand />
       <div className="bg-background/75 pb-20">
+        <Recommendations />
         <section id="sessions" className="mx-auto max-w-6xl scroll-mt-6 px-4 pt-14 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
             <h2 className="font-display text-3xl">Upcoming sessions</h2>

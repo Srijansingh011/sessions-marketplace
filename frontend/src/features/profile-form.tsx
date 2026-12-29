@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Field } from '@/components/field'
 import { FileButton } from '@/components/file-button'
+import { InterestPicker } from '@/components/interest-picker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -15,6 +16,7 @@ export function ProfileForm({ user }: { user: Me }) {
   const { update, avatar, becomeCreator } = useProfile()
   const [name, setName] = useState(user.name)
   const [bio, setBio] = useState(user.bio)
+  const [interests, setInterests] = useState(user.interests)
   const errors = fieldErrors(update.error)
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
@@ -37,7 +39,10 @@ export function ProfileForm({ user }: { user: Me }) {
           className="mt-8 space-y-6"
           onSubmit={(event) => {
             event.preventDefault()
-            update.mutate({ name, bio }, { onSuccess: () => toast.success('Profile saved') })
+            update.mutate(
+              { name, bio, interests: interests ?? undefined },
+              { onSuccess: () => toast.success('Profile saved') },
+            )
           }}
         >
           <Field id="name" label="Name" error={errors.name}>
@@ -69,6 +74,13 @@ export function ProfileForm({ user }: { user: Me }) {
               />
             )}
           </Field>
+          <div>
+            <p className="font-medium">Your interests</p>
+            <p className="mt-1 mb-3 text-sm text-muted-foreground">
+              Used to recommend sessions. Only you can see them.
+            </p>
+            <InterestPicker value={interests ?? []} onChange={setInterests} />
+          </div>
           <Button type="submit" size="lg" disabled={update.isPending}>
             {update.isPending ? 'Saving' : 'Save profile'}
           </Button>

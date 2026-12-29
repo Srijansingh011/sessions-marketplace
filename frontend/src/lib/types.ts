@@ -7,9 +7,14 @@ export interface PublicUser {
   avatar_url: string
 }
 
+export type Interest =
+  'meditation' | 'yoga' | 'stress' | 'sleep' | 'mental_wellness' | 'spiritual' | 'fitness'
+
 export interface Me extends PublicUser {
   email: string
   role: Role
+  /** null until they have been asked */
+  interests: Interest[] | null
   created_at: string
 }
 
@@ -31,6 +36,11 @@ export interface Session {
   price_paise: number
   status: SessionStatus
   creator: PublicUser
+}
+
+export interface Recommendation {
+  reason: string
+  session: Session
 }
 
 export interface CreatorSession extends Session {

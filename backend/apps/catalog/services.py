@@ -8,6 +8,7 @@ from apps.core.exceptions import Conflict, DomainError, NotFound
 from apps.core.images import ImageService
 
 from .models import Session
+from .recommendations import rank
 from .repositories import SessionRepository
 
 
@@ -25,6 +26,23 @@ class CatalogService:
         if session is None:
             raise NotFound("This session does not exist.")
         return session
+
+
+class RecommendationService:
+    """Sessions picked for one person from their interests and past bookings."""
+
+    CANDIDATES = 200  # soonest first, which keeps the ranking quick on a large catalog
+
+    def __init__(self, sessions=None, bookings=None):
+        self.sessions = sessions or SessionRepository()
+        self.bookings = bookings or BookingRepository()
+
+    def for_user(self, user, limit=3):
+        booked_categories = self.bookings.confirmed_categories(user)
+        if not user.interests and not booked_categories:
+            return []
+        candidates = self.sessions.open_to(user, self.bookings.live_session_ids(user))
+        return rank(candidates[: self.CANDIDATES], user.interests or [], booked_categories)[:limit]
 
 
 class SessionService:

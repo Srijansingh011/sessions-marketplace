@@ -9,6 +9,7 @@ import type {
   Me,
   Overview,
   Page,
+  Recommendation,
   Session,
   SessionInput,
 } from '@/lib/types'
@@ -28,6 +29,14 @@ export const useCatalog = (filters: CatalogFilters) =>
   useQuery({
     queryKey: ['sessions', filters],
     queryFn: () => get<Page<Session>>('/sessions', filters),
+    placeholderData: keepPreviousData,
+  })
+
+export const useRecommendations = (user: Me) =>
+  useQuery({
+    // The interests are part of the key, so changing them fetches a fresh list.
+    queryKey: ['recommendations', user.id, user.interests],
+    queryFn: () => get<Recommendation[]>('/recommendations'),
     placeholderData: keepPreviousData,
   })
 
@@ -79,7 +88,7 @@ function useRefreshAll() {
   const client = useQueryClient()
   return () =>
     Promise.all(
-      ['sessions', 'session', 'bookings', 'creator'].map((key) =>
+      ['sessions', 'session', 'recommendations', 'bookings', 'creator'].map((key) =>
         client.invalidateQueries({ queryKey: [key] }),
       ),
     )
@@ -158,7 +167,7 @@ export function useRemoveSession() {
 export function useProfile() {
   const { setUser } = useAuth()
   const update = useMutation({
-    mutationFn: async (input: { name: string; bio: string }) =>
+    mutationFn: async (input: Partial<Pick<Me, 'name' | 'bio' | 'interests'>>) =>
       (await api.patch<Me>('/me', input)).data,
     onSuccess: setUser,
   })

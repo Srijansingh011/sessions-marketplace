@@ -34,6 +34,16 @@ class BookingRepository:
             user=user, session=session, status__in=Booking.LIVE
         ).first()
 
+    def live_session_ids(self, user):
+        return Booking.objects.filter(user=user, status__in=Booking.LIVE).values("session_id")
+
+    def confirmed_categories(self, user):
+        return set(
+            Booking.objects.filter(user=user, status=Booking.Status.CONFIRMED).values_list(
+                "session__category", flat=True
+            )
+        )
+
     def seats_taken(self, session, exclude_id=None):
         query = Booking.objects.filter(seat_filter(), session=session)
         return query.exclude(pk=exclude_id).count() if exclude_id else query.count()

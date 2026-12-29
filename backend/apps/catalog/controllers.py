@@ -12,7 +12,7 @@ from .serializers import (
     SessionSerializer,
     SessionWriteSerializer,
 )
-from .services import CatalogService, SessionService
+from .services import CatalogService, RecommendationService, SessionService
 
 
 def paginated(request, queryset, serializer):
@@ -37,6 +37,14 @@ class SessionDetailController(APIView):
 
     def get(self, request, session_id):
         return Response(SessionSerializer(CatalogService().get(session_id)).data)
+
+
+class RecommendationsController(APIView):
+    def get(self, request):
+        picks = RecommendationService().for_user(request.user)
+        return Response(
+            [{"reason": reason, "session": SessionSerializer(s).data} for s, reason in picks]
+        )
 
 
 class CreatorSessionsController(APIView):

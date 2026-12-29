@@ -24,12 +24,20 @@ class PublicUserSerializer(serializers.ModelSerializer):
 
 class MeSerializer(PublicUserSerializer):
     class Meta(PublicUserSerializer.Meta):
-        fields = [*PublicUserSerializer.Meta.fields, "email", "role", "created_at"]
+        fields = [*PublicUserSerializer.Meta.fields, "email", "role", "interests", "created_at"]
 
 
 class ProfileUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(min_length=2, max_length=120, required=False)
     bio = serializers.CharField(max_length=500, allow_blank=True, required=False)
+    interests = serializers.ListField(
+        child=serializers.ChoiceField(choices=User.Interest.choices),
+        max_length=len(User.Interest),
+        required=False,
+    )
+
+    def validate_interests(self, value):
+        return list(dict.fromkeys(value))  # drop repeats, keep the order
 
 
 class OAuthCallbackSerializer(serializers.Serializer):

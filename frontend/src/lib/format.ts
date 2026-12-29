@@ -1,4 +1,4 @@
-import type { Category } from './types'
+import type { Category, Interest } from './types'
 
 export const CATEGORIES: Record<Category, string> = {
   meditation: 'Meditation',
@@ -7,6 +7,16 @@ export const CATEGORIES: Record<Category, string> = {
   sound: 'Sound healing',
   ayurveda: 'Ayurveda',
   philosophy: 'Philosophy',
+}
+
+export const INTERESTS: Record<Interest, string> = {
+  meditation: 'Meditation',
+  yoga: 'Yoga',
+  stress: 'Stress management',
+  sleep: 'Better sleep',
+  mental_wellness: 'Mental wellness',
+  spiritual: 'Spiritual growth',
+  fitness: 'Fitness',
 }
 
 export function formatPrice(paise: number) {

@@ -1,4 +1,4 @@
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.utils import timezone
 
 from .models import Session
@@ -38,6 +38,15 @@ class SessionRepository:
         elif price == "paid":
             query = query.filter(price_paise__gt=0)
         return query.order_by(*SORTS[sort])
+
+    def open_to(self, user, booked_ids):
+        """Upcoming sessions this person could book: not theirs, not full, not booked yet."""
+        return (
+            self.search()
+            .filter(seats_taken__lt=F("capacity"))
+            .exclude(creator=user)
+            .exclude(pk__in=booked_ids)
+        )
 
     def visible(self, session_id):
         """Published or cancelled: people who booked can still open a cancelled session."""
