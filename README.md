@@ -39,7 +39,8 @@ Razorpay switch on when you add their keys and run `docker-compose up -d` again.
 
 ## Screenshots
 
-Taken from a fresh clone with the default settings.
+These show the site with its photos. The photos are licensed and not in this repository, so a fresh clone
+shows built-in artwork in their place, as in the [walkthrough](docs/demo.webm). Everything else is the same.
 
 | | |
 | --- | --- |
