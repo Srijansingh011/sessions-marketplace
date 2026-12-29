@@ -55,6 +55,9 @@ function AccountMenu() {
           <Link to="/dashboard">My bookings</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
+          <Link to="/journey">My Wellness Journey</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link to="/dashboard?tab=profile">Profile</Link>
         </DropdownMenuItem>
         {user.role === 'creator' && (
@@ -71,11 +74,12 @@ function AccountMenu() {
 
 export function Layout() {
   const { user, loading } = useAuth()
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   useEffect(() => {
+    if (hash) return // the page scrolls to that part itself
     // Braces matter: newer browsers return a promise here, which React would call as cleanup.
     window.scrollTo(0, 0)
-  }, [pathname])
+  }, [pathname, hash])
   return (
     <ClickSpark sparkColor="#f0a01e" sparkCount={10} sparkRadius={26}>
       <div className="flex min-h-dvh flex-col">
@@ -90,14 +94,19 @@ export function Layout() {
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
             <Logo />
             <nav aria-label="Main" className="flex items-center gap-1">
-              <div className="hidden sm:flex">
+              <div className="hidden md:flex">
                 <NavLink to="/" end className={navLink}>
                   Sessions
                 </NavLink>
                 {user && (
-                  <NavLink to="/dashboard" className={navLink}>
-                    My bookings
-                  </NavLink>
+                  <>
+                    <NavLink to="/dashboard" className={navLink}>
+                      My bookings
+                    </NavLink>
+                    <NavLink to="/journey" className={navLink}>
+                      My journey
+                    </NavLink>
+                  </>
                 )}
                 {user?.role === 'creator' && (
                   <NavLink to="/creator" className={navLink}>
@@ -128,10 +137,33 @@ export function Layout() {
           <Outlet />
         </main>
         <footer className="border-t bg-background/75">
-          <p className="mx-auto max-w-6xl px-4 py-8 text-sm text-muted-foreground sm:px-6">
-            A prahar is one of the eight watches that divide a day in the Indian tradition, each
-            about three hours long.
-          </p>
+          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-12 gap-y-6 px-4 py-12 sm:px-6">
+            <div>
+              <p className="font-display text-2xl">
+                Prahar{' '}
+                <span lang="hi" className="text-muted-foreground">
+                  प्रहर
+                </span>
+              </p>
+              <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                One of the eight watches that divide a day in the Indian tradition, each about three
+                hours long.
+              </p>
+            </div>
+            <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              <Link to="/#sessions" className="hover:underline">
+                Sessions
+              </Link>
+              <Link to={user ? '/dashboard' : '/login'} className="hover:underline">
+                {user ? 'My bookings' : 'Sign in'}
+              </Link>
+              {user && (
+                <Link to="/journey" className="hover:underline">
+                  My Wellness Journey
+                </Link>
+              )}
+            </nav>
+          </div>
         </footer>
       </div>
     </ClickSpark>

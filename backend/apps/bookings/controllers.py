@@ -32,6 +32,11 @@ class BookingsController(APIView):
         return Response(BookingSerializer(booking).data, status=201)
 
 
+class BookingController(APIView):
+    def get(self, request, booking_id):
+        return Response(BookingSerializer(BookingService().get(request.user, booking_id)).data)
+
+
 class CancelBookingController(APIView):
     throttle_scope = "booking"
 

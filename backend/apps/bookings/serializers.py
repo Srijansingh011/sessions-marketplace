@@ -30,9 +30,14 @@ class BookedSessionSerializer(serializers.ModelSerializer):
 
 
 class BookingSerializer(serializers.ModelSerializer):
+    """For the person who booked. It holds their private reflection, so never show it to others."""
+
     session = BookedSessionSerializer()
     meeting_url = serializers.SerializerMethodField()
     refund_status = serializers.SerializerMethodField()
+    completed = serializers.BooleanField(source="is_completed")
+    review = serializers.SerializerMethodField()
+    reflection = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -45,7 +50,18 @@ class BookingSerializer(serializers.ModelSerializer):
             "session",
             "meeting_url",
             "refund_status",
+            "completed",
+            "review",
+            "reflection",
         ]
+
+    def get_review(self, booking):
+        review = getattr(booking, "review", None)
+        return review and {"rating": review.rating, "comment": review.comment}
+
+    def get_reflection(self, booking):
+        reflection = getattr(booking, "reflection", None)
+        return reflection.text if reflection else ""
 
     def get_meeting_url(self, booking):
         confirmed = booking.status == Booking.Status.CONFIRMED

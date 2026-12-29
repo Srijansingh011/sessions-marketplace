@@ -1,4 +1,5 @@
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -8,9 +9,20 @@ from apps.accounts.models import User
 from apps.accounts.services import DEMO_EMAILS
 from apps.bookings.models import Booking
 from apps.catalog.models import Session
+from apps.journey.models import Review
 
 FULL_SESSION = "Tea in Silence"
 GUEST_EMAIL = "guest@demo.example"
+INDIA = ZoneInfo("Asia/Kolkata")
+
+# title, category, days ago, hour in India, minutes, then the sample guest's rating and review
+PAST_SESSIONS = [
+    ("Evening Wind-Down", "meditation", 3, 21, 30, 5, "Calm voice, clear guidance. I slept well."),
+    ("Early Morning Yoga", "yoga", 6, 7, 60, 4, "A gentle pace with good options for beginners."),
+    ("Breath Basics", "breathwork", 12, 13, 45, 5, "Short, practical and easy to repeat at home."),
+    ("Mindfulness Workshop", "meditation", 20, 16, 90, 4, ""),
+    ("Sound Bath for Rest", "sound", 34, 20, 60, 5, "The bowls sounded wonderful on headphones."),
+]
 
 # title, summary, description, category, days from now, UTC hour, minutes, capacity, rupees
 SESSIONS = [
@@ -94,6 +106,7 @@ class Command(BaseCommand):
             "Sample teacher account. Sign in with it to try the creator dashboard.",
         )
         self._full_session(creator)
+        self._past_sessions(creator)
         now = timezone.now()
         if Session.objects.filter(creator=creator, starts_at__gt=now).exclude(
             title=FULL_SESSION
@@ -144,11 +157,48 @@ class Command(BaseCommand):
             meeting_url="https://example.com/demo-room",
             status=Session.Status.PUBLISHED,
         )
-        guest = User.objects.filter(email=GUEST_EMAIL).first() or User.objects.create_user(
-            email=GUEST_EMAIL, name="Demo Guest"
-        )
         Booking.objects.create(
-            user=guest, session=session, status=Booking.Status.CONFIRMED, amount_paise=0
+            user=self._guest(), session=session, status=Booking.Status.CONFIRMED, amount_paise=0
+        )
+
+    def _past_sessions(self, creator):
+        """Finished sessions, so My Wellness Journey and the reviews have something to show."""
+        titles = [row[0] for row in PAST_SESSIONS]
+        if Session.objects.filter(creator=creator, title__in=titles).exists():
+            return
+        seeker = User.objects.get(email=DEMO_EMAILS["user"])
+        for title, category, days, hour, minutes, rating, comment in PAST_SESSIONS:
+            start = (timezone.now().astimezone(INDIA) - timedelta(days=days)).replace(
+                hour=hour, minute=0, second=0, microsecond=0
+            )
+            session = Session.objects.create(
+                creator=creator,
+                title=title,
+                summary="A sample session that has already finished.",
+                description="Part of the demo data, so there is some history to look at.",
+                category=category,
+                starts_at=start,
+                ends_at=start + timedelta(minutes=minutes),
+                duration_minutes=minutes,
+                capacity=20,
+                status=Session.Status.PUBLISHED,
+            )
+            seats = [
+                Booking.objects.create(
+                    user=user,
+                    session=session,
+                    status=Booking.Status.CONFIRMED,
+                    amount_paise=0,
+                    follow_up_sent=True,
+                )
+                for user in (seeker, self._guest())
+            ]
+            Review.objects.create(booking=seats[1], rating=rating, comment=comment)
+
+    @staticmethod
+    def _guest():
+        return User.objects.filter(email=GUEST_EMAIL).first() or User.objects.create_user(
+            email=GUEST_EMAIL, name="Demo Guest"
         )
 
     @staticmethod

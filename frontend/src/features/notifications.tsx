@@ -11,7 +11,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { formatDay, formatTime } from '@/lib/format'
+import type { Notification } from '@/lib/types'
 import { useMarkRead, useNotifications, useRefreshAll } from './queries'
+
+/** Where a notification leads, or null when its session is gone. */
+const target = (note: Notification) =>
+  note.kind === 'session_finished' ? '/journey' : note.session_id && `/sessions/${note.session_id}`
 
 export function NotificationBell() {
   const { data } = useNotifications()
@@ -28,12 +33,11 @@ export function NotificationBell() {
     lastSeen.current = newest?.id ?? 0
     if (previous === null || !newest || newest.id <= previous) return
     refresh()
+    const to = target(newest)
     toast(newest.title, {
       description: newest.body,
       duration: 12_000,
-      action: newest.session_id
-        ? { label: 'View', onClick: () => navigate(`/sessions/${newest.session_id}`) }
-        : undefined,
+      action: to ? { label: 'View', onClick: () => navigate(to) } : undefined,
     })
   }, [data, newest, navigate, refresh])
 
@@ -56,7 +60,7 @@ export function NotificationBell() {
         <DropdownMenuSeparator />
         {!data?.results.length && (
           <p className="px-2 py-4 text-sm text-muted-foreground">
-            Nothing yet. Waitlist offers and cancelled sessions show up here.
+            Nothing yet. News about your sessions and waitlists shows up here.
           </p>
         )}
         {data?.results.map((note) => {
@@ -70,9 +74,10 @@ export function NotificationBell() {
             </>
           )
           const layout = 'flex flex-col items-start gap-0.5 whitespace-normal'
-          return note.session_id ? (
+          const to = target(note)
+          return to ? (
             <DropdownMenuItem key={note.id} asChild>
-              <Link to={`/sessions/${note.session_id}`} className={layout}>
+              <Link to={to} className={layout}>
                 {content}
               </Link>
             </DropdownMenuItem>

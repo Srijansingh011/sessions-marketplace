@@ -1,19 +1,20 @@
-import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Cover } from '@/components/cover'
 import { PrimaryButton } from '@/components/primary-button'
-import { ErrorState, PageLoader } from '@/components/states'
+import { SessionSkeleton } from '@/components/skeletons'
+import { ErrorState } from '@/components/states'
 import { Reveal } from '@/components/reveal'
-import { TicketDialog } from '@/components/ticket'
 import { Button } from '@/components/ui/button'
 import { UserAvatar } from '@/components/user-avatar'
 import { useAuth } from '@/features/auth'
 import { useBook, useBookings, useSession, useWaitlist } from '@/features/queries'
+import { CreatorReviews } from '@/features/creator-reviews'
+import { FavouriteButton } from '@/features/favourite-button'
 import { WaitlistPanel } from '@/features/waitlist'
 import { errorCode } from '@/lib/api'
 import { CATEGORIES, formatDay, formatTime, priceLabel, timeZoneName } from '@/lib/format'
-import type { Booking, Session } from '@/lib/types'
+import type { Session } from '@/lib/types'
 import NotFound from './not-found'
 
 function BookingPanel({ session }: { session: Session }) {
@@ -21,7 +22,6 @@ function BookingPanel({ session }: { session: Session }) {
   const navigate = useNavigate()
   const book = useBook(user)
   const active = useBookings('active', 1, 50)
-  const [ticket, setTicket] = useState<Booking | null>(null)
   const mine = active.data?.results.find((booking) => booking.session.id === session.id)
 
   const entry = useWaitlist().data?.find((item) => item.session.id === session.id)
@@ -34,8 +34,9 @@ function BookingPanel({ session }: { session: Session }) {
     if (!user) return signIn()
     book.mutate(session.id, {
       onSuccess: (booking) => {
-        if (booking?.status === 'confirmed') setTicket(booking)
-        else if (booking) {
+        if (booking?.status === 'confirmed') {
+          navigate(`/bookings/${booking.id}`, { state: { isNew: true } })
+        } else if (booking) {
           toast.warning('The session filled up while you were paying. Your refund is on its way.')
         } else toast.info('Payment not finished. Your seat is held for a few minutes.')
       },
@@ -47,12 +48,15 @@ function BookingPanel({ session }: { session: Session }) {
     action = <p className="font-semibold text-destructive">This session was cancelled.</p>
   } else if (mine?.status === 'confirmed') {
     action = (
-      <Button size="lg" className="w-full" onClick={() => setTicket(mine)}>
-        You have a seat. View ticket
+      <Button asChild size="lg" className="w-full">
+        <Link to={`/bookings/${mine.id}`}>You have a seat. View ticket</Link>
       </Button>
     )
   } else if (started) {
-    action = <p className="font-semibold">This session has already started.</p>
+    const ended = new Date(session.ends_at) <= new Date()
+    action = (
+      <p className="font-semibold">This session has {ended ? 'finished' : 'already started'}.</p>
+    )
   } else if (user?.id === session.creator.id) {
     action = (
       <Button asChild size="lg" variant="outline" className="w-full">
@@ -86,7 +90,7 @@ function BookingPanel({ session }: { session: Session }) {
   }
 
   return (
-    <aside className="rounded-xl border bg-card p-6 lg:sticky lg:top-6">
+    <aside className="rounded-xl border bg-card p-6 lg:sticky lg:top-24">
       <p className="font-display text-4xl">{priceLabel(session.price_paise)}</p>
       <dl className="my-5 space-y-3 border-y py-5">
         {[
@@ -102,7 +106,6 @@ function BookingPanel({ session }: { session: Session }) {
         ))}
       </dl>
       {action}
-      <TicketDialog booking={ticket} title="Your seat is booked" onClose={() => setTicket(null)} />
     </aside>
   )
 }
@@ -111,7 +114,7 @@ export default function SessionDetail() {
   const { id = '' } = useParams()
   const { data: session, error, isPending, refetch } = useSession(id)
 
-  if (isPending) return <PageLoader />
+  if (isPending) return <SessionSkeleton />
   if (!session) {
     if (errorCode(error) === 'not_found' || !/^\d+$/.test(id)) return <NotFound />
     return (
@@ -143,8 +146,12 @@ export default function SessionDetail() {
                 {session.creator.bio && (
                   <p className="mt-1 max-w-[55ch] text-muted-foreground">{session.creator.bio}</p>
                 )}
+                <div className="mt-3">
+                  <FavouriteButton creator={session.creator} />
+                </div>
               </div>
             </section>
+            <CreatorReviews creator={session.creator} />
           </Reveal>
         </article>
         <div>

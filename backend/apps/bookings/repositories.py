@@ -8,9 +8,9 @@ from .models import Booking
 
 class BookingRepository:
     def _query(self):
-        return Booking.objects.select_related("session__creator", "user").prefetch_related(
-            "payments"
-        )
+        return Booking.objects.select_related(
+            "session__creator", "user", "review", "reflection"
+        ).prefetch_related("payments")
 
     def for_user(self, user, scope):
         now = timezone.now()

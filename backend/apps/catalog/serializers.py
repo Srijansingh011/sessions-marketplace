@@ -1,3 +1,5 @@
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from rest_framework import serializers
 
 from apps.accounts.serializers import PublicUserSerializer
@@ -78,3 +80,12 @@ class CatalogQuerySerializer(serializers.Serializer):
     )
     price = serializers.ChoiceField(choices=["free", "paid"], required=False, allow_blank=True)
     sort = serializers.ChoiceField(choices=list(SORTS), required=False)
+    creator = serializers.IntegerField(min_value=1, required=False)
+    prahar = serializers.IntegerField(min_value=1, max_value=8, required=False)
+    tz = serializers.CharField(max_length=64, default="Asia/Kolkata")
+
+    def validate_tz(self, name):
+        try:
+            return ZoneInfo(name)
+        except (ValueError, OSError, ZoneInfoNotFoundError):
+            raise serializers.ValidationError("Unknown time zone.") from None

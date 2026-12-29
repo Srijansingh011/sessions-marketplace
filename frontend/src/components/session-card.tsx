@@ -10,7 +10,7 @@ function seatsLabel(session: Session) {
   return session.seats_left <= 5 ? `${session.seats_left} seats left` : ''
 }
 
-/** `reason` marks the card as a recommendation and says why it was picked. */
+/** Every session looks the same everywhere. `reason` says why it was recommended. */
 export function SessionCard({ session, reason }: { session: Session; reason?: string }) {
   const seats = seatsLabel(session)
   return (
@@ -22,11 +22,11 @@ export function SessionCard({ session, reason }: { session: Session; reason?: st
     >
       <Link
         to={`/sessions/${session.id}`}
-        className="group relative flex h-full flex-col rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="group relative flex h-full flex-col overflow-hidden rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <Cover
           session={session}
-          className="aspect-[16/10] rounded-t-xl [&>*]:transition-transform [&>*]:duration-700 group-hover:[&>*]:scale-105"
+          className="aspect-[16/10] [&>*]:transition-transform [&>*]:duration-700 group-hover:[&>*]:scale-105"
         />
         {reason && (
           <span className="absolute top-3 left-3 rounded-full bg-marigold px-3 py-1 text-xs font-semibold text-ink">
@@ -40,12 +40,11 @@ export function SessionCard({ session, reason }: { session: Session; reason?: st
             </span>
             {seats && <span className="shrink-0 font-semibold text-rani">{seats}</span>}
           </p>
-          <h3 className="mt-2 font-display text-[1.4rem] leading-tight decoration-marigold decoration-2 underline-offset-4 group-hover:underline">
+          <h3 className="mt-2 line-clamp-2 font-display text-2xl leading-tight decoration-marigold decoration-2 underline-offset-4 group-hover:underline">
             {session.title}
           </h3>
-          <p className="mt-2 line-clamp-2 text-[0.95rem] text-muted-foreground">
-            {session.summary}
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">with {session.creator.name}</p>
+          <p className="mt-3 line-clamp-2 text-[0.95rem]">{session.summary}</p>
           {reason && (
             <p className="mt-3 flex items-start gap-2 text-sm text-marigold">
               <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

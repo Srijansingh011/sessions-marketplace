@@ -48,6 +48,15 @@ class NotificationService:
             "Your payment is being refunded in full." if refunded else "The teacher cancelled it.",
         )
 
+    def session_finished(self, user, session):
+        self._send(
+            user,
+            session,
+            Kind.SESSION_FINISHED,
+            f"How was {session.title}?",
+            "Rate it, leave a review or write a private reflection in My Wellness Journey.",
+        )
+
     def feed(self, user):
         return self.notifications.recent(user), self.notifications.unread_count(user)
 
@@ -58,7 +67,9 @@ class NotificationService:
         note = self.notifications.by_id(notification_id)
         if note is None:
             return
-        link = f"{settings.PUBLIC_URL}/sessions/{note.session_id}"
+        finished = note.kind == Kind.SESSION_FINISHED
+        page = "journey" if finished else f"sessions/{note.session_id}"
+        link = f"{settings.PUBLIC_URL}/{page}"
         send_mail(
             note.title,
             f"Namaste {note.user.name},\n\n{note.body}\n\n{link}\n\nPrahar",

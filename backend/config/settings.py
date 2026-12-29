@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.payments",
     "apps.waitlist",
     "apps.notifications",
+    "apps.journey",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -75,6 +76,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.waitlist.tasks.sweep_waitlists",
         "schedule": 10,
         "options": {"expires": 10},
+    },
+    "send-follow-ups": {
+        "task": "apps.journey.tasks.send_follow_ups",
+        "schedule": 60,
+        "options": {"expires": 60},
     },
     "retry-refunds": {
         "task": "apps.payments.tasks.retry_refunds",

@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { Navigate, useLocation } from 'react-router-dom'
 import Grainient from '@/components/reactbits/Grainient'
+import { Arch } from '@/components/sky'
 import { ErrorState, PageLoader } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { rememberPath, takeReturnPath, useAuth } from '@/features/auth'
@@ -34,7 +35,7 @@ export default function Login() {
   const busy = oauth.isPending || oauth.isSuccess || demo.isPending
   return (
     <div className="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 md:py-16">
-      <div className="relative hidden min-h-[30rem] overflow-hidden rounded-xl bg-ink md:block">
+      <Arch className="relative hidden aspect-[10/11] w-full self-center md:block">
         {images.login ? (
           <img src={images.login} alt="" className="absolute inset-0 size-full object-cover" />
         ) : (
@@ -42,7 +43,7 @@ export default function Login() {
             <Grainient colors={['#10302f', '#b3245e', '#f0a01e']} angle={90} speed={0.4} />
           </div>
         )}
-      </div>
+      </Arch>
       <div className="flex flex-col justify-center md:px-8">
         <h1 className="font-display text-4xl">Sign in to Prahar</h1>
         <p className="mt-3 text-muted-foreground">

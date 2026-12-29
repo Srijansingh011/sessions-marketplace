@@ -7,6 +7,7 @@ export default function NotFound() {
     <div className="mx-auto max-w-2xl px-4 py-20">
       <EmptyState
         title="There is no page here"
+        hour={22}
         action={
           <Button asChild>
             <Link to="/">Browse sessions</Link>

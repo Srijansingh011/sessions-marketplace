@@ -12,6 +12,7 @@ Category = Session.Category
 
 TITLE_POINTS = 3  # an interest's words appear in the title or summary
 TEXT_POINTS = 1  # they appear only in the longer description
+FAVOURITE_POINTS = 3  # taught by someone they saved
 HISTORY_POINTS = 2  # same category as something they booked before
 MIN_POINTS = 2  # below this the link is too weak to call a recommendation
 
@@ -73,7 +74,7 @@ RULES = {
 }
 
 
-def rank(sessions, interests, booked_categories):
+def rank(sessions, interests, booked_categories, favourite_creators=frozenset()):
     """Best match first, then soonest. Returns (session, reason) pairs."""
     ranked = []
     for session in sessions:
@@ -81,6 +82,8 @@ def rank(sessions, interests, booked_categories):
         if session.category in booked_categories:
             label = Category(session.category).label.lower()
             matches.append((HISTORY_POINTS, f"Because you booked {label} before"))
+        if session.creator_id in favourite_creators:
+            matches.append((FAVOURITE_POINTS, "From a teacher you saved"))
         total = sum(points for points, _ in matches)
         if total >= MIN_POINTS:
             # The strongest single match is the honest explanation.

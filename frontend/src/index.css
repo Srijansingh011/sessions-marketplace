@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "@fontsource-variable/hanken-grotesk";
 @import "@fontsource/rozha-one/latin-400.css";
+@import "@fontsource/rozha-one/devanagari-400.css";
 
 /* One dark theme: shadcn's dark: styles always apply, whatever the OS setting is. */
 @custom-variant dark (&:where(:root, :root *));

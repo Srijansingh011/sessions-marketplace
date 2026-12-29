@@ -8,3 +8,4 @@ requests~=2.32
 boto3~=1.40
 Pillow~=12.0
 gunicorn~=23.0
+tzdata>=2026.1

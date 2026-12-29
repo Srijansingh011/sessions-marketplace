@@ -1,4 +1,5 @@
 from django.db.models import Count, F, Q
+from django.db.models.functions import ExtractHour
 from django.utils import timezone
 
 from .models import Session
@@ -35,7 +36,9 @@ class SessionRepository:
     def _query(self):
         return self.annotated().select_related("creator")
 
-    def search(self, *, q="", category="", price="", sort="soonest"):
+    def search(
+        self, *, q="", category="", price="", sort="soonest", creator=None, prahar=None, tz=None
+    ):
         query = self._query().filter(
             status=Session.Status.PUBLISHED, starts_at__gt=timezone.now()
         )
@@ -43,8 +46,16 @@ class SessionRepository:
             query = query.filter(
                 Q(title__icontains=q) | Q(summary__icontains=q) | Q(creator__name__icontains=q)
             )
+        if creator:
+            query = query.filter(creator_id=creator)
         if category:
             query = query.filter(category=category)
+        if prahar:
+            # Eight watches of three hours, the first one starting at 6 am where the visitor is.
+            first = 6 + 3 * (prahar - 1)
+            query = query.annotate(hour=ExtractHour("starts_at", tzinfo=tz)).filter(
+                hour__in=[(first + step) % 24 for step in range(3)]
+            )
         if price == "free":
             query = query.filter(price_paise=0)
         elif price == "paid":

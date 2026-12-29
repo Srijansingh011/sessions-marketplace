@@ -72,6 +72,11 @@ export interface Booking {
   created_at: string
   meeting_url: string
   refund_status: 'refund_pending' | 'refunded' | null
+  /** They had a seat and the session has finished */
+  completed: boolean
+  review: { rating: number; comment: string } | null
+  /** Private: the API only sends it to the person who wrote it */
+  reflection: string
   session: Pick<
     Session,
     | 'id'
@@ -97,12 +102,37 @@ export interface WaitlistEntry {
 
 export interface Notification {
   id: number
-  kind: 'seat_offered' | 'offer_missed' | 'session_cancelled'
+  kind: 'seat_offered' | 'offer_missed' | 'session_finished' | 'session_cancelled'
   title: string
   body: string
   session_id: number | null
   read_at: string | null
   created_at: string
+}
+
+export interface Review {
+  id: number
+  rating: number
+  comment: string
+  created_at: string
+  author: PublicUser
+  session_title: string
+}
+
+export interface Favourite extends PublicUser {
+  upcoming_sessions: number
+}
+
+interface JourneyTotals {
+  sessions: number
+  minutes: number
+  teachers: number
+}
+
+export interface Journey extends JourneyTotals {
+  by_category: { category: Category; sessions: number; minutes: number }[]
+  activity: Booking[]
+  all_time: JourneyTotals
 }
 
 export interface CreatorBooking {

@@ -29,6 +29,13 @@ export function formatPrice(paise: number) {
 
 export const priceLabel = (paise: number) => (paise === 0 ? 'Free' : formatPrice(paise))
 
+/** 45 becomes "45 min", 330 becomes "5 hr 30 min". */
+export function formatLength(minutes: number) {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return [hours && `${hours} hr`, (rest || !hours) && `${rest} min`].filter(Boolean).join(' ')
+}
+
 export const formatDay = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 

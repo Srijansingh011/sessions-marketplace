@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 
 class Booking(models.Model):
@@ -21,6 +22,7 @@ class Booking(models.Model):
     status = models.CharField(max_length=10, choices=Status.choices)
     amount_paise = models.PositiveIntegerField()  # the price at the moment of booking
     hold_expires_at = models.DateTimeField(null=True, blank=True)
+    follow_up_sent = models.BooleanField(default=False)  # asked how the session was
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -34,3 +36,7 @@ class Booking(models.Model):
                 name="one_live_booking_per_session",
             )
         ]
+
+    @property
+    def is_completed(self):
+        return self.status == self.Status.CONFIRMED and self.session.ends_at <= timezone.now()

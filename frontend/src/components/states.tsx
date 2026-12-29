@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import LatticeLoader from '@/components/reactbits/LatticeLoader'
+import { Arch, Sky } from '@/components/sky'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/api'
 
@@ -15,13 +16,19 @@ export function EmptyState({
   title,
   children,
   action,
+  hour = 7,
 }: {
   title: string
   children: ReactNode
   action?: ReactNode
+  /** Time of day in the little window */
+  hour?: number
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-input px-6 py-14 text-center">
+    <div className="rounded-xl border border-input px-6 py-12 text-center">
+      <Arch className="relative mx-auto mb-5 aspect-[10/11] w-24">
+        <Sky hour={hour} narrow />
+      </Arch>
       <h2 className="font-display text-2xl">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-muted-foreground">{children}</p>
       {action && <div className="mt-6 flex justify-center">{action}</div>}
@@ -34,6 +41,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => 
     <div role="alert">
       <EmptyState
         title="This didn't load"
+        hour={22}
         action={
           <Button variant="outline" onClick={onRetry}>
             Try again

@@ -6,6 +6,7 @@ class Notification(models.Model):
     class Kind(models.TextChoices):
         SEAT_OFFERED = "seat_offered", "Seat offered"
         OFFER_MISSED = "offer_missed", "Offer ran out"
+        SESSION_FINISHED = "session_finished", "Session finished"
         SESSION_CANCELLED = "session_cancelled", "Session cancelled"
 
     user = models.ForeignKey(

@@ -6,6 +6,7 @@ from django.utils import timezone
 from apps.bookings.repositories import BookingRepository
 from apps.core.exceptions import Conflict, DomainError, NotFound
 from apps.core.images import ImageService
+from apps.journey.repositories import FavouriteRepository
 from apps.notifications.services import NotificationService
 from apps.waitlist.services import WaitlistService
 
@@ -35,16 +36,21 @@ class RecommendationService:
 
     CANDIDATES = 200  # soonest first, which keeps the ranking quick on a large catalog
 
-    def __init__(self, sessions=None, bookings=None):
+    def __init__(self, sessions=None, bookings=None, favourites=None):
         self.sessions = sessions or SessionRepository()
         self.bookings = bookings or BookingRepository()
+        self.favourites = favourites or FavouriteRepository()
 
     def for_user(self, user, limit=3):
         booked_categories = self.bookings.confirmed_categories(user)
-        if not user.interests and not booked_categories:
+        favourites = self.favourites.creator_ids(user)
+        if not user.interests and not booked_categories and not favourites:
             return []
         candidates = self.sessions.open_to(user, self.bookings.live_session_ids(user))
-        return rank(candidates[: self.CANDIDATES], user.interests or [], booked_categories)[:limit]
+        ranked = rank(
+            candidates[: self.CANDIDATES], user.interests or [], booked_categories, favourites
+        )
+        return ranked[:limit]
 
 
 class SessionService:

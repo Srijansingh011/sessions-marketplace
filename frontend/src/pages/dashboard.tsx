@@ -1,16 +1,17 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ConfirmHold } from '@/components/confirm-hold'
 import { Cover } from '@/components/cover'
-import { EmptyState, ErrorState, PageLoader, Pager } from '@/components/states'
+import { RowsSkeleton } from '@/components/skeletons'
+import { EmptyState, ErrorState, Pager } from '@/components/states'
 import BlurText from '@/components/reactbits/BlurText'
 import { Reveal } from '@/components/reveal'
 import { StatusBadge } from '@/components/status-badge'
-import { TicketDialog } from '@/components/ticket'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/features/auth'
+import { AfterSessionDialog } from '@/features/after-session'
 import { ProfileForm } from '@/features/profile-form'
 import { useBookings, useCancelBooking, usePay } from '@/features/queries'
 import { WaitlistSection } from '@/features/waitlist'
@@ -31,14 +32,16 @@ function BookingList({ scope, user }: { scope: 'active' | 'past'; user: Me }) {
   const { data, error, isPending, refetch } = useBookings(scope, page)
   const pay = usePay(user)
   const cancel = useCancelBooking()
-  const [ticket, setTicket] = useState<Booking | null>(null)
+  const navigate = useNavigate()
+  const [reviewing, setReviewing] = useState<Booking | null>(null)
   const [cancelling, setCancelling] = useState<Booking | null>(null)
 
-  if (isPending) return <PageLoader />
+  if (isPending) return <RowsSkeleton />
   if (error && !data) return <ErrorState error={error} onRetry={refetch} />
   if (data.results.length === 0) {
     return (
       <EmptyState
+        hour={scope === 'active' ? 7 : 19}
         title={scope === 'active' ? 'No upcoming bookings' : 'No past bookings'}
         action={
           <Button asChild>
@@ -56,8 +59,9 @@ function BookingList({ scope, user }: { scope: 'active' | 'past'; user: Me }) {
   const finishPayment = (booking: Booking) =>
     pay.mutate(booking, {
       onSuccess: (result) => {
-        if (result?.status === 'confirmed') setTicket(result)
-        else if (result) toast.warning('The seat was taken. Your refund is on its way.')
+        if (result?.status === 'confirmed') {
+          navigate(`/bookings/${result.id}`, { state: { isNew: true } })
+        } else if (result) toast.warning('The seat was taken. Your refund is on its way.')
       },
     })
 
@@ -90,10 +94,17 @@ function BookingList({ scope, user }: { scope: 'active' | 'past'; user: Me }) {
                 </p>
                 <p className="mt-1 text-sm">{note(booking)}</p>
               </div>
+              {booking.completed && (
+                <Button variant="outline" onClick={() => setReviewing(booking)}>
+                  {booking.review || booking.reflection ? 'Edit review' : 'Review and reflect'}
+                </Button>
+              )}
               {scope === 'active' && (
                 <div className="flex gap-2">
                   {booking.status === 'confirmed' ? (
-                    <Button onClick={() => setTicket(booking)}>View ticket</Button>
+                    <Button asChild>
+                      <Link to={`/bookings/${booking.id}`}>View ticket</Link>
+                    </Button>
                   ) : (
                     <Button disabled={pay.isPending} onClick={() => finishPayment(booking)}>
                       Pay {formatPrice(booking.amount_paise)}
@@ -111,7 +122,7 @@ function BookingList({ scope, user }: { scope: 'active' | 'past'; user: Me }) {
         ))}
       </ul>
       <Pager page={page} count={data.count} onChange={setPage} />
-      <TicketDialog booking={ticket} title="Your ticket" onClose={() => setTicket(null)} />
+      <AfterSessionDialog booking={reviewing} onClose={() => setReviewing(null)} />
       <ConfirmHold
         open={cancelling !== null}
         title="Cancel this booking?"

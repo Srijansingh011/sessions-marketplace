@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { InterestPicker } from '@/components/interest-picker'
 import { Reveal } from '@/components/reveal'
 import { SessionCard } from '@/components/session-card'
+import { CardGridSkeleton } from '@/components/skeletons'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -11,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Skeleton } from '@/components/ui/skeleton'
 import type { Me } from '@/lib/types'
 import { useAuth } from './auth'
 import { useProfile, useRecommendations } from './queries'
@@ -73,11 +73,11 @@ function Recommended({ user }: { user: Me }) {
   return (
     <section
       aria-labelledby="recommended"
-      className="mx-auto max-w-6xl px-4 pt-14 sm:px-6"
+      className="mx-auto max-w-6xl px-4 pt-16 sm:px-6"
       aria-busy={isPending}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 id="recommended" className="font-display text-3xl">
+        <h2 id="recommended" className="font-display text-4xl">
           Recommended for you
         </h2>
         <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
@@ -85,10 +85,8 @@ function Recommended({ user }: { user: Me }) {
         </Button>
       </div>
       {isPending ? (
-        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 3 }, (_, index) => (
-            <Skeleton key={index} className="h-96 rounded-xl" />
-          ))}
+        <div className="mt-6">
+          <CardGridSkeleton count={3} />
         </div>
       ) : data.length === 0 ? (
         <p className="mt-3 text-muted-foreground">

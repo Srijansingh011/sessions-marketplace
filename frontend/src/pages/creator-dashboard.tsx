@@ -4,7 +4,8 @@ import { toast } from 'sonner'
 import CountUp from '@/components/reactbits/CountUp'
 import { ConfirmHold } from '@/components/confirm-hold'
 import { PrimaryButton } from '@/components/primary-button'
-import { EmptyState, ErrorState, PageLoader, Pager } from '@/components/states'
+import { RowsSkeleton } from '@/components/skeletons'
+import { EmptyState, ErrorState, Pager } from '@/components/states'
 import { Reveal } from '@/components/reveal'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
@@ -57,7 +58,7 @@ function SessionsTable() {
   const [target, setTarget] = useState<CreatorSession | null>(null)
   const deleting = target?.status === 'draft'
 
-  if (isPending) return <PageLoader />
+  if (isPending) return <RowsSkeleton />
   if (error && !data) return <ErrorState error={error} onRetry={refetch} />
   if (data.results.length === 0) {
     return (
@@ -167,7 +168,7 @@ function SessionsTable() {
 function BookingsTable() {
   const [page, setPage] = useState(1)
   const { data, error, isPending, refetch } = useCreatorBookings(page)
-  if (isPending) return <PageLoader />
+  if (isPending) return <RowsSkeleton />
   if (error && !data) return <ErrorState error={error} onRetry={refetch} />
   if (data.results.length === 0) {
     return (

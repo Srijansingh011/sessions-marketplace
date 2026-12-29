@@ -101,6 +101,7 @@ backend/apps/
   payments/   Razorpay orders, verification, webhook, refunds
   waitlist/   the line for full sessions, timed seat offers
   notifications/  in-app messages and emails
+  journey/    reviews, private reflections, favourite teachers, My Wellness Journey
 frontend/src/
   pages/      one file per screen
   features/   auth state, API queries, profile form
@@ -146,6 +147,27 @@ To try it: sign in as **Demo user**, open **Tea in Silence** (it starts full) an
 Then, in a private window, sign in as **Demo creator** and raise that session's seats from 1 to 2. The
 demo user is offered the new seat within seconds.
 
+### After a session
+
+When a session ends, the worker asks everyone who had a seat how it was. They can then:
+
+- **Rate and review** it. Only people with a confirmed seat in a finished session can. Sessions happen
+  once, so reviews and the average rating are shown on all of that teacher's sessions.
+- **Write a private reflection.** The API sends it only to its writer, never to the teacher or in public
+  reviews, and tests check this.
+- **Save the teacher as a favourite**, which also moves their sessions up in the recommendations.
+- **Book another session** with the same teacher.
+
+**My Wellness Journey** adds it all up by month: sessions, time, teachers, time per practice and recent
+activity. The app can't see who joined the meeting link, so a confirmed seat in a finished session
+counts as attended. **Demo user** starts with a few finished sample sessions.
+
+### Time of day
+
+A *prahar* is one of eight three-hour watches of the day. On the landing page,
+visitors can pick one to filter the sessions
+(`GET /api/sessions?prahar=1&tz=Asia/Kolkata`; the first prahar starts at 6 am in that time zone).
+
 ### Recommendations
 
 Signed-in people pick interests (asked once on the home page, editable under Profile). The API then
@@ -154,7 +176,7 @@ ranks upcoming sessions they can still book and returns the best three, each wit
 
 It is a transparent scoring step rather than a trained model, which suits a new marketplace with
 little booking history. Points come from the session's category, from words in its title, summary and
-description, and from categories the person booked before. The rules are in
+description, from categories the person booked before, and from teachers they saved. The rules are in
 `backend/apps/catalog/recommendations.py`; interests are private and never appear on public profiles.
 
 ### Rate limiting: token bucket or leaky bucket?
@@ -186,8 +208,8 @@ built-in artwork.
 
 | Slot | Size | Notes |
 | --- | --- | --- |
-| `hero` | 2400 x 1200 | Keep the left half calm, text sits on it |
-| `login` | 1200 x 1600 | Portrait |
+| `hero` | 2000 x 1100 | Fills the opening screen, behind the crystal ball |
+| `login` | 1200 x 1320 | Cut to the arch on the sign-in page |
 | `categories.*` (six) | 1600 x 1000 | Used when a session has no cover |
 
 ## Development

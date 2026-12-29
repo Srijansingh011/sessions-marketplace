@@ -7,11 +7,14 @@ import type {
   Checkout,
   CreatorBooking,
   CreatorSession,
+  Favourite,
+  Journey,
   Me,
   Notification,
   Overview,
   Page,
   Recommendation,
+  Review,
   Session,
   SessionInput,
   WaitlistEntry,
@@ -24,6 +27,10 @@ export interface CatalogFilters {
   price: string
   sort: string
   page: number
+  creator?: number
+  /** Time of day, 1 to 8, in the time zone `tz` */
+  prahar?: number
+  tz?: string
 }
 
 const get = async <T>(url: string, params?: object) => (await api.get<T>(url, { params })).data
@@ -93,6 +100,36 @@ export function useMarkRead() {
   })
 }
 
+export const useBooking = (id: string) =>
+  useQuery({ queryKey: ['booking', id], queryFn: () => get<Booking>(`/bookings/${id}`) })
+
+export const useJourney = (start: Date, end: Date) =>
+  useQuery({
+    queryKey: ['journey', start.toISOString()],
+    queryFn: () => get<Journey>('/journey', { start: start.toISOString(), end: end.toISOString() }),
+    placeholderData: keepPreviousData,
+  })
+
+export const useCreatorReviews = (creatorId: number, page: number) =>
+  useQuery({
+    queryKey: ['reviews', creatorId, page],
+    queryFn: () =>
+      get<Page<Review> & { summary: { average: number | null; count: number } }>(
+        `/creators/${creatorId}/reviews`,
+        { page },
+      ),
+    placeholderData: keepPreviousData,
+  })
+
+export function useFavourites() {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: ['favourites'],
+    queryFn: () => get<Favourite[]>('/favourites'),
+    enabled: user !== null,
+  })
+}
+
 export const useCreatorSessions = (page = 1) =>
   useQuery({
     queryKey: ['creator', 'sessions', page],
@@ -123,9 +160,18 @@ export function useRefreshAll() {
   return useCallback(
     () =>
       Promise.all(
-        ['sessions', 'session', 'recommendations', 'bookings', 'waitlist', 'creator'].map((key) =>
-          client.invalidateQueries({ queryKey: [key] }),
-        ),
+        [
+          'booking',
+          'sessions',
+          'session',
+          'recommendations',
+          'bookings',
+          'waitlist',
+          'creator',
+          'journey',
+          'reviews',
+          'favourites',
+        ].map((key) => client.invalidateQueries({ queryKey: [key] })),
       ),
     [client],
   )
@@ -169,6 +215,46 @@ export function useLeaveWaitlist() {
   const refresh = useRefreshAll()
   return useMutation({
     mutationFn: (sessionId: number) => api.delete(`/waitlist/${sessionId}`),
+    onSettled: refresh,
+  })
+}
+
+export function useToggleFavourite() {
+  const refresh = useRefreshAll()
+  return useMutation({
+    mutationFn: ({ creatorId, save }: { creatorId: number; save: boolean }) =>
+      save ? api.put(`/favourites/${creatorId}`) : api.delete(`/favourites/${creatorId}`),
+    onSettled: refresh,
+  })
+}
+
+/** Sends only what changed, so a private note never needs a public review. */
+export function useSaveAfterSession() {
+  const refresh = useRefreshAll()
+  return useMutation({
+    mutationFn: async (input: {
+      booking: Booking
+      rating: number
+      comment: string
+      reflection: string
+    }) => {
+      const { booking, rating, comment, reflection } = input
+      const { review } = booking
+      if (reflection !== booking.reflection) {
+        await api.put(`/bookings/${booking.id}/reflection`, { text: reflection })
+      }
+      if (rating && (rating !== review?.rating || comment !== review.comment)) {
+        await api.put(`/bookings/${booking.id}/review`, { rating, comment })
+      }
+    },
+    onSettled: refresh,
+  })
+}
+
+export function useRemoveReview() {
+  const refresh = useRefreshAll()
+  return useMutation({
+    mutationFn: (bookingId: number) => api.delete(`/bookings/${bookingId}/review`),
     onSettled: refresh,
   })
 }

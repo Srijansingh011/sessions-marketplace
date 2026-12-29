@@ -1,73 +1,29 @@
-import { Search } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import BlurText from '@/components/reactbits/BlurText'
-import CrystalizedBall from '@/components/reactbits/CrystalizedBall'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import GlideSelect from '@/components/reactbits/GlideSelect'
 import ScrollVelocity from '@/components/reactbits/ScrollVelocity'
-import { PrimaryButton } from '@/components/primary-button'
 import { Reveal } from '@/components/reveal'
 import { SessionCard } from '@/components/session-card'
+import { CardGridSkeleton } from '@/components/skeletons'
 import { EmptyState, ErrorState, Pager } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useAuth } from '@/features/auth'
+import { Hero } from '@/features/hero'
+import { HowItWorks, TeachBand } from '@/features/landing-sections'
 import { useCatalog } from '@/features/queries'
 import { Recommendations } from '@/features/recommendations'
 import { CATEGORIES, timeZoneName } from '@/lib/format'
-import { images } from '@/lib/images'
+import { PRAHARS, praharLabel, timeZone } from '@/lib/prahar'
 import { GLIDE_THEME } from '@/lib/theme'
-
-function Hero() {
-  const { user, loading } = useAuth()
-  const showSessions = () =>
-    document.getElementById('sessions')?.scrollIntoView({ behavior: 'smooth' })
-  return (
-    <section className="relative isolate overflow-hidden">
-      <div className="absolute inset-0 -z-10" aria-hidden="true">
-        {images.hero && <img src={images.hero} alt="" className="size-full object-cover" />}
-        {/* Keeps the text readable whatever the moving background is doing. */}
-        <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/40 to-transparent" />
-      </div>
-      <div
-        aria-hidden="true"
-        className="absolute top-1/2 right-[max(0rem,calc(50%-40rem))] -z-10 hidden size-[34rem] -translate-y-1/2 lg:block"
-      >
-        <CrystalizedBall color="#f0a01e" speed={0.7} />
-      </div>
-      <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-36">
-        <h1 className="max-w-2xl font-display text-[2.75rem] leading-[1.05] sm:text-6xl">
-          <BlurText text="Find an hour that belongs to you" delay={70} distance={16} />
-        </h1>
-        <Reveal index={2}>
-          <p className="mt-5 max-w-lg text-lg text-mist/85">
-            Live meditation, yoga, breathwork and sound sessions, taught in small groups. Pick a
-            time of day, book a seat, and join from home.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <PrimaryButton onClick={showSessions}>See upcoming sessions</PrimaryButton>
-            {!user && !loading && (
-              <Button
-                asChild
-                size="lg"
-                variant="ghost"
-                className="h-12 text-base text-mist hover:bg-mist/10 hover:text-mist"
-              >
-                <Link to="/login">Sign in to book</Link>
-              </Button>
-            )}
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  )
-}
 
 /** The categories drifting past; it speeds up with the page scroll. */
 function CategoryBand() {
   return (
-    <div aria-hidden="true" className="overflow-hidden border-y bg-background/70 py-4 text-mist/70">
+    <div
+      aria-hidden="true"
+      className="mt-10 overflow-hidden border-y bg-background/70 py-4 text-mist/70"
+    >
       <ScrollVelocity
         texts={[Object.values(CATEGORIES).join(' • ')]}
         velocity={35}
@@ -82,12 +38,14 @@ function CategoryBand() {
 
 export default function Home() {
   const [params, setParams] = useSearchParams()
+  const prahar = PRAHARS.find(({ number }) => String(number) === params.get('prahar'))?.number
   const filters = {
     q: params.get('q') ?? '',
     category: params.get('category') ?? '',
     price: params.get('price') ?? '',
     sort: params.get('sort') ?? 'soonest',
     page: Math.max(1, Number(params.get('page')) || 1),
+    ...(prahar && { prahar, tz: timeZone() }),
   }
   const [search, setSearch] = useState(filters.q)
   const { data, error, isPending, isPlaceholderData, refetch } = useCatalog(filters)
@@ -112,6 +70,11 @@ export default function Home() {
     return () => clearTimeout(timer)
   })
 
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#sessions') document.getElementById('sessions')?.scrollIntoView()
+  }, [hash, isPending])
+
   const clearFilters = () => {
     setSearch('')
     setParams({}, { replace: true })
@@ -119,13 +82,13 @@ export default function Home() {
 
   return (
     <>
-      <Hero />
+      <Hero prahar={prahar} onPrahar={(next) => update({ prahar: next ? String(next) : '' })} />
       <CategoryBand />
       <div className="bg-background/75 pb-20">
         <Recommendations />
-        <section id="sessions" className="mx-auto max-w-6xl scroll-mt-6 px-4 pt-14 sm:px-6">
+        <section id="sessions" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <h2 className="font-display text-3xl">Upcoming sessions</h2>
+            <h2 className="font-display text-4xl">Upcoming sessions</h2>
             <p className="text-sm text-muted-foreground">Times are shown in {timeZoneName()}</p>
           </div>
 
@@ -182,27 +145,32 @@ export default function Home() {
                 {label}
               </Button>
             ))}
+            {prahar && (
+              <Button size="sm" variant="outline" onClick={() => update({ prahar: '' })}>
+                {praharLabel(prahar)}
+                <X aria-label="Remove time filter" />
+              </Button>
+            )}
           </div>
 
           <div className="mt-8" aria-busy={isPending || isPlaceholderData}>
             {isPending ? (
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {Array.from({ length: 6 }, (_, index) => (
-                  <Skeleton key={index} className="h-96 rounded-xl" />
-                ))}
-              </div>
+              <CardGridSkeleton />
             ) : error && !data ? (
               <ErrorState error={error} onRetry={refetch} />
             ) : data.results.length === 0 ? (
               <EmptyState
-                title="Nothing matches yet"
+                title={prahar ? `Nothing from ${praharLabel(prahar)} yet` : 'Nothing matches yet'}
+                hour={prahar ? PRAHARS[prahar - 1].middle : undefined}
                 action={
                   <Button variant="outline" onClick={clearFilters}>
                     Clear filters
                   </Button>
                 }
               >
-                Try another category or a shorter search.
+                {prahar
+                  ? 'Try another time of day, or clear the filters to see every session.'
+                  : 'Try another category or a shorter search.'}
               </EmptyState>
             ) : (
               <>
@@ -226,6 +194,8 @@ export default function Home() {
             )}
           </div>
         </section>
+        <HowItWorks />
+        <TeachBand />
       </div>
     </>
   )

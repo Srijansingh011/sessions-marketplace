@@ -10,6 +10,8 @@ const SessionDetail = lazy(() => import('@/pages/session-detail'))
 const Login = lazy(() => import('@/pages/login'))
 const AuthCallback = lazy(() => import('@/pages/auth-callback'))
 const Dashboard = lazy(() => import('@/pages/dashboard'))
+const BookingPage = lazy(() => import('@/pages/booking'))
+const Journey = lazy(() => import('@/pages/journey'))
 const CreatorDashboard = lazy(() => import('@/pages/creator-dashboard'))
 const SessionEditor = lazy(() => import('@/pages/session-editor'))
 
@@ -27,6 +29,22 @@ export default function App() {
             element={
               <RequireAuth>
                 <Dashboard />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="bookings/:id"
+            element={
+              <RequireAuth>
+                <BookingPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="journey"
+            element={
+              <RequireAuth>
+                <Journey />
               </RequireAuth>
             }
           />
