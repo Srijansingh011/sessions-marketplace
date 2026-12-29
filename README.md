@@ -1,0 +1,169 @@
+# Prahar: a sessions marketplace
+
+Sign in with Google or GitHub, browse live wellbeing sessions, and book a seat. Creators publish
+sessions and see who booked. Built for the Ahoum full-stack assignment.
+
+| Layer | Choice |
+| --- | --- |
+| Frontend | React 19, Vite, TypeScript, Tailwind, shadcn/ui, React Bits (client-side only) |
+| Backend | Django 5.2, Django REST Framework, SimpleJWT |
+| Data | PostgreSQL 17, Redis 7 (rate limits, OAuth state), MinIO (images) |
+| Edge | Nginx reverse proxy, the only container with a published port |
+| Bonus | Razorpay payments and refunds, MinIO uploads, rate limiting |
+
+## Run it
+
+You need Docker with Compose.
+
+```sh
+git clone https://github.com/Srijansingh011/sessions-marketplace.git
+cd sessions-marketplace
+cp .env.example .env
+docker-compose up --build
+```
+
+Open <http://localhost:8080>. Migrations, the storage bucket and sample data are set up on start.
+If port 8080 is taken, change `APP_PORT` **and** `PUBLIC_URL` in `.env`.
+
+With the defaults you can use the demo accounts and free sessions straight away. Google, GitHub and
+Razorpay switch on when you add their keys and run `docker-compose up -d` again.
+
+## OAuth setup
+
+Set up either provider, or both.
+
+**Google**
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), configure the OAuth
+   consent screen (External) and add yourself as a test user.
+2. Create credentials > OAuth client ID > Web application.
+3. Add this authorised redirect URI: `http://localhost:8080/auth/callback/google`
+4. Put the values in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+**GitHub**
+
+1. Open [Developer settings > OAuth Apps](https://github.com/settings/developers) > New OAuth App.
+2. Homepage: `http://localhost:8080`
+3. Authorization callback URL: `http://localhost:8080/auth/callback/github`
+4. Generate a secret, then fill in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+
+Redirect URIs must match `PUBLIC_URL` exactly.
+
+## Razorpay setup (test mode)
+
+1. In the [Razorpay dashboard](https://dashboard.razorpay.com), switch to **Test mode**, then
+   Account & Settings > API Keys > Generate.
+2. Fill in `RAZORPAY_KEY_ID` (starts with `rzp_test_`) and `RAZORPAY_KEY_SECRET`.
+3. Optional, for a public URL: add a webhook to `https://<host>/api/payments/webhook` with the events
+   `payment.authorized`, `payment.captured` and `order.paid`, and put its secret in
+   `RAZORPAY_WEBHOOK_SECRET`. It confirms bookings when a buyer pays and closes the tab.
+
+Use Razorpay's published test cards or test UPI ids in the payment window.
+
+## Demo flow
+
+1. **Log in.** Click Sign in and use Google or GitHub, or **Demo creator**.
+2. **Create a session.** Creator dashboard > New session. Fill it in, add a cover, and publish. (A
+   normal account becomes a creator under Profile > Become a creator.)
+3. **Book it.** Sign out and sign in as **Demo user**. Open the session and click Book now. Free
+   sessions confirm at once; paid ones open Razorpay.
+4. **See both sides.** The ticket is under My bookings, and the creator sees the booking on their
+   dashboard. Cancelling frees the seat and refunds any payment.
+
+## Architecture
+
+```
+browser -> nginx -+-> /        frontend  (static React build)
+                  +-> /api/    backend   (Django + DRF) -> PostgreSQL, Redis, Razorpay
+                  +-> /media/  MinIO     (read-only images)
+```
+
+The backend is MVC with a service and a repository layer. A request passes through:
+
+| Layer | File in each app | Job |
+| --- | --- | --- |
+| Controller | `controllers.py` | HTTP only: parse, authorise, respond |
+| View | `serializers.py` | Input validation and the JSON sent back |
+| Service | `services.py` | Business rules and transactions |
+| Repository | `repositories.py` | All database queries |
+| Model | `models.py` | Tables and constraints |
+
+```
+backend/apps/
+  core/       errors, rate limiter, object storage, image processing
+  accounts/   users, OAuth, JWT, roles
+  catalog/    sessions
+  bookings/   booking rules
+  payments/   Razorpay orders, verification, webhook, refunds
+frontend/src/
+  pages/      one file per screen
+  features/   auth state, API queries, profile form
+  components/ shared UI; ui/ is shadcn, reactbits/ is React Bits
+  lib/        API client, types, formatting, image slots
+```
+
+### Decisions worth knowing
+
+- **Tokens.** The access JWT lasts 15 minutes and stays in memory. The refresh token is an HttpOnly
+  cookie that rotates on every use. OAuth uses PKCE plus a one-time state tied to the browser.
+- **Roles.** The API checks the role in the database on every request, not the one in the token.
+  Creators can also book, but not their own sessions.
+- **No overselling.** Booking locks the session row before counting seats, and a unique constraint
+  allows one live booking per person per session.
+- **Payments.** An unpaid seat is held for 10 minutes. A booking is confirmed only after the
+  signature, order, amount and capture status all check out with Razorpay. If someone pays after
+  their seat has gone, the money is refunded automatically.
+- **Failed refunds** stay marked and are retried by
+  `docker-compose exec backend python manage.py process_refunds`. Schedule it in production.
+- **Uploads** are decoded and re-encoded to WebP, so only real images reach storage.
+- **MinIO image.** MinIO withdrew its official Docker images, so this uses Chainguard's build,
+  pinned by digest.
+
+### Rate limiting: token bucket or leaky bucket?
+
+A **token bucket** lets a client save up a small burst and then holds it to a steady average. A
+**leaky bucket** drains at a constant rate, which smooths traffic for whatever sits behind it.
+
+For a user-facing API the token bucket fits better: opening a page fires several requests at once,
+which is normal and should not be punished. The leaky bucket is the better choice for protecting
+something that needs an even flow. This project uses each where it fits:
+
+- **Token bucket** in the API, per user (or per IP when signed out) and per endpoint group. It is
+  an atomic Redis script, in `backend/apps/core/ratelimit.py`.
+- **Leaky bucket** in Nginx (`limit_req`), a coarse per-IP limit at the edge.
+
+| Group | Burst | Refill per minute |
+| --- | --- | --- |
+| Sign-in | 10 | 10 |
+| Book and cancel | 10 | 20 |
+| Payments | 15 | 30 |
+| Image uploads | 5 | 10 |
+| Everything else | 120 | 240 |
+
+## Images
+
+Session covers and avatars are uploaded in the app. For the site's own pictures, put files in
+`frontend/public/images/` and set their paths in `frontend/src/lib/images.ts`. Empty slots show
+built-in artwork.
+
+| Slot | Size | Notes |
+| --- | --- | --- |
+| `hero` | 2400 x 1200 | Keep the left half calm, text sits on it |
+| `login` | 1200 x 1600 | Portrait |
+| `categories.*` (six) | 1600 x 1000 | Used when a session has no cover |
+
+## Development
+
+```sh
+# Backend tests (need the stack running)
+docker-compose exec backend python manage.py test tests
+
+# Frontend with hot reload, using the API from the running stack
+cd frontend && npm install && npm run dev
+```
+
+## Going to production
+
+Set a strong `DJANGO_SECRET_KEY` and new database and storage passwords, set `ENABLE_DEMO_LOGIN` and
+`SEED_DEMO_DATA` to `false`, set `PUBLIC_URL` to your `https://` address, add the host to
+`DJANGO_ALLOWED_HOSTS`, and terminate TLS in front of Nginx.

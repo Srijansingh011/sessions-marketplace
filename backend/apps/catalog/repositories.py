@@ -1,0 +1,66 @@
+from django.db.models import Count, Q
+from django.utils import timezone
+
+from .models import Session
+
+SORTS = {
+    "soonest": ("starts_at", "id"),
+    "price_low": ("price_paise", "starts_at", "id"),
+    "price_high": ("-price_paise", "starts_at", "id"),
+}
+
+
+def seat_filter(prefix=""):
+    """Bookings that occupy a seat: confirmed, or awaiting payment within the hold."""
+    return Q(**{f"{prefix}status": "confirmed"}) | Q(
+        **{f"{prefix}status": "pending", f"{prefix}hold_expires_at__gt": timezone.now()}
+    )
+
+
+class SessionRepository:
+    def _query(self):
+        return Session.objects.select_related("creator").annotate(
+            seats_taken=Count("bookings", filter=seat_filter("bookings__"))
+        )
+
+    def search(self, *, q="", category="", price="", sort="soonest"):
+        query = self._query().filter(
+            status=Session.Status.PUBLISHED, starts_at__gt=timezone.now()
+        )
+        if q:
+            query = query.filter(
+                Q(title__icontains=q) | Q(summary__icontains=q) | Q(creator__name__icontains=q)
+            )
+        if category:
+            query = query.filter(category=category)
+        if price == "free":
+            query = query.filter(price_paise=0)
+        elif price == "paid":
+            query = query.filter(price_paise__gt=0)
+        return query.order_by(*SORTS[sort])
+
+    def visible(self, session_id):
+        """Published or cancelled: people who booked can still open a cancelled session."""
+        return self._query().filter(pk=session_id).exclude(status=Session.Status.DRAFT).first()
+
+    def for_creator(self, creator):
+        return self._query().filter(creator=creator).order_by("-starts_at", "-id")
+
+    def owned(self, session_id, creator):
+        return self._query().filter(pk=session_id, creator=creator).first()
+
+    def lock(self, session_id):
+        """Row lock that serialises every seat change for one session."""
+        return Session.objects.select_for_update().filter(pk=session_id).first()
+
+    def create(self, **fields):
+        return Session.objects.create(**fields)
+
+    def update(self, session, **fields):
+        for name, value in fields.items():
+            setattr(session, name, value)
+        session.save(update_fields=[*fields, "updated_at"])
+        return session
+
+    def delete(self, session):
+        session.delete()

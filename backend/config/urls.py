@@ -1,0 +1,11 @@
+from django.urls import include, path
+
+from apps.core.controllers import HealthController
+
+urlpatterns = [
+    path("api/health", HealthController.as_view()),
+    path("api/", include("apps.accounts.urls")),
+    path("api/", include("apps.catalog.urls")),
+    path("api/", include("apps.bookings.urls")),
+    path("api/", include("apps.payments.urls")),
+]

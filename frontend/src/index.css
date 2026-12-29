@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/hanken-grotesk";
+@import "@fontsource/rozha-one/latin-400.css";
+
+/* One dark theme: shadcn's dark: styles always apply, whatever the OS setting is. */
+@custom-variant dark (&:where(:root, :root *));
+
+:root {
+  color-scheme: dark;
+  --ink: #10302f;
+  --mist: #f1f4f0;
+  --marigold: #f0a01e;
+  --rani: #ff8ab8;
+
+  --background: #081716;
+  --foreground: var(--mist);
+  --card: #102423;
+  --card-foreground: var(--mist);
+  --popover: #132a29;
+  --popover-foreground: var(--mist);
+  --primary: var(--mist);
+  --primary-foreground: var(--ink);
+  --secondary: #1b3836;
+  --secondary-foreground: var(--mist);
+  --muted: #18312f;
+  --muted-foreground: #a5bab4;
+  --accent: #214240;
+  --accent-foreground: var(--mist);
+  --destructive: #ff8f98;
+  --border: #28433f;
+  --input: #3c5b56;
+  --ring: #5cc2b5;
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-display: "Rozha One", Georgia, serif;
+  --color-ink: var(--ink);
+  --color-mist: var(--mist);
+  --color-marigold: var(--marigold);
+  --color-rani: var(--rani);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--marigold);
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

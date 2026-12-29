@@ -1,0 +1,137 @@
+"""Django settings. Every deploy-specific value comes from the environment."""
+
+import os
+from datetime import timedelta
+from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def env(name, default=""):
+    return os.environ.get(name) or default
+
+
+def env_bool(name, default=False):
+    value = os.environ.get(name)
+    return default if not value else value.lower() in {"1", "true", "yes", "on"}
+
+
+def env_list(name, default=""):
+    return [item.strip() for item in env(name, default).split(",") if item.strip()]
+
+
+DEBUG = env_bool("DJANGO_DEBUG")
+SECRET_KEY = env("DJANGO_SECRET_KEY")
+if len(SECRET_KEY) < 32:
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set to at least 32 characters.")
+
+PUBLIC_URL = env("PUBLIC_URL", "http://localhost:8080").rstrip("/")
+HTTPS = PUBLIC_URL.startswith("https://")
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+
+INSTALLED_APPS = [
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
+    "apps.core",
+    "apps.accounts",
+    "apps.catalog",
+    "apps.bookings",
+    "apps.payments",
+]
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.middleware.common.CommonMiddleware",
+]
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+APPEND_SLASH = False
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": env("POSTGRES_DB", "marketplace"),
+        "USER": env("POSTGRES_USER", "marketplace"),
+        "PASSWORD": env("POSTGRES_PASSWORD"),
+        "HOST": env("POSTGRES_HOST", "db"),
+        "PORT": env("POSTGRES_PORT", "5432"),
+        "CONN_MAX_AGE": 60,
+    }
+}
+REDIS_URL = env("REDIS_URL", "redis://redis:6379/0")
+
+AUTH_USER_MODEL = "accounts.User"
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "UTC"
+USE_TZ = True
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
+    # Deny by default: public endpoints have to opt out explicitly.
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_THROTTLE_CLASSES": ["apps.core.throttling.TokenBucketThrottle"],
+    "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.PagePagination",
+    "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
+    "TEST_REQUEST_DEFAULT_FORMAT": "json",
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(env("JWT_ACCESS_MINUTES", "15"))),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=int(env("JWT_REFRESH_DAYS", "7"))),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+}
+REFRESH_COOKIE = "refresh_token"
+OAUTH_STATE_COOKIE = "oauth_state"
+AUTH_COOKIE_PATH = "/api/auth"
+
+# Token buckets: scope -> (capacity = biggest burst, tokens refilled per minute).
+RATE_LIMITS = {
+    "default": (120, 240),
+    "auth": (10, 10),
+    "booking": (10, 20),
+    "payment": (15, 30),
+    "upload": (5, 10),
+}
+
+OAUTH = {
+    "google": {
+        "client_id": env("GOOGLE_CLIENT_ID"),
+        "client_secret": env("GOOGLE_CLIENT_SECRET"),
+    },
+    "github": {
+        "client_id": env("GITHUB_CLIENT_ID"),
+        "client_secret": env("GITHUB_CLIENT_SECRET"),
+    },
+}
+ENABLE_DEMO_LOGIN = env_bool("ENABLE_DEMO_LOGIN")
+
+RAZORPAY = {
+    "key_id": env("RAZORPAY_KEY_ID"),
+    "key_secret": env("RAZORPAY_KEY_SECRET"),
+    "webhook_secret": env("RAZORPAY_WEBHOOK_SECRET"),
+    "api_url": "https://api.razorpay.com/v1",
+}
+BOOKING_HOLD_MINUTES = int(env("BOOKING_HOLD_MINUTES", "10"))
+
+STORAGE = {
+    "endpoint": env("S3_ENDPOINT", "http://minio:9000"),
+    "access_key": env("S3_ACCESS_KEY"),
+    "secret_key": env("S3_SECRET_KEY"),
+    "bucket": env("S3_BUCKET", "media"),
+    "region": env("S3_REGION", "us-east-1"),
+}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+}
