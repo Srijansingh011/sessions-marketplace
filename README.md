@@ -202,15 +202,16 @@ something that needs an even flow. This project uses each where it fits:
 
 ## Images
 
-Session covers and avatars are uploaded in the app. For the site's own pictures, put files in
-`frontend/public/images/` and set their paths in `frontend/src/lib/images.ts`. Empty slots show
-built-in artwork.
+Session covers and avatars are uploaded in the app. The site's own photos are licensed, so they are
+not in this repository, and built-in artwork takes their place. To use your own, put files in
+`frontend/public/images/` with the names listed in `frontend/src/lib/images.ts`. Git ignores them.
 
 | Slot | Size | Notes |
 | --- | --- | --- |
 | `hero` | 2000 x 1100 | Fills the opening screen, behind the crystal ball |
 | `login` | 1200 x 1320 | Cut to the arch on the sign-in page |
-| `categories.*` (six) | 1600 x 1000 | Used when a session has no cover |
+| `teach` | 2000 x 800 | Behind "Do you teach?" on the landing page |
+| `categories.*` (six lists) | 1600 x 1000 | Used when a session has no cover. Sessions take turns through the list |
 
 ## Development
 

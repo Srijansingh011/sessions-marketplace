@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Photo } from '@/components/photo'
 import { PrimaryButton } from '@/components/primary-button'
 import BlurText from '@/components/reactbits/BlurText'
 import CrystalizedBall from '@/components/reactbits/CrystalizedBall'
@@ -23,7 +24,11 @@ export function Hero({
   return (
     <section className="relative isolate">
       <div className="absolute inset-0 -z-10" aria-hidden="true">
-        {images.hero && <img src={images.hero} alt="" className="size-full object-cover" />}
+        {/* See-through and faded at the bottom, so the moving glow still shows. */}
+        <Photo
+          src={images.hero}
+          className="size-full [mask-image:linear-gradient(#000_70%,transparent)] object-cover object-[72%_50%] opacity-75"
+        />
         {/* Keeps the text readable whatever the moving background is doing. */}
         <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-transparent" />
       </div>

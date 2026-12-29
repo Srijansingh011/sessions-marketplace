@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import Grainient from '@/components/reactbits/Grainient'
 import { Reveal } from '@/components/reveal'
+import { Photo } from '@/components/photo'
 import { Button } from '@/components/ui/button'
+import { images } from '@/lib/images'
 import { useAuth } from './auth'
 
 const STEPS = [
@@ -45,8 +47,15 @@ export function TeachBand() {
       aria-labelledby="teach"
       className="relative isolate mx-4 mt-24 max-w-[69rem] overflow-hidden rounded-2xl bg-ink text-mist sm:mx-6 xl:mx-auto"
     >
-      <div className="absolute inset-0 -z-10 opacity-70" aria-hidden="true">
-        <Grainient colors={['#1d4a47', '#24605a', '#10302f']} speed={0.25} dpr={1} />
+      <div className="absolute inset-0 -z-10" aria-hidden="true">
+        <Photo
+          src={images.teach}
+          className="size-full object-cover object-[50%_18%]"
+          fallback={
+            <Grainient colors={['#1d4a47', '#24605a', '#10302f']} speed={0.25} dpr={1} />
+          }
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-ink/25" />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-8 px-6 py-12 sm:px-12 sm:py-16">
         <div>

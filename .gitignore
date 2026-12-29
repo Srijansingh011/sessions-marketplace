@@ -4,3 +4,7 @@ dist/
 __pycache__/
 *.pyc
 .venv/
+
+# Licensed photos: keep them on this computer, never in the repository
+/frontend/public/images/*
+!/frontend/public/images/.gitkeep

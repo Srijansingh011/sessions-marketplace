@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { Sky } from '@/components/sky'
-import { images } from '@/lib/images'
+import { categoryImage } from '@/lib/images'
 import type { Category } from '@/lib/types'
 
 interface CoverProps {
-  session: { cover_url: string; category: Category; starts_at: string }
+  session: { id?: number; cover_url: string; category: Category; starts_at: string }
   className?: string
 }
 
 /** Decorative: the title is always next to it, so the alt text stays empty. */
 export function Cover({ session, className = '' }: CoverProps) {
-  const src = session.cover_url || images.categories[session.category]
+  const src = session.cover_url || categoryImage(session.category, session.id)
   const startsAt = new Date(session.starts_at)
   const [failed, setFailed] = useState('')
   return (
