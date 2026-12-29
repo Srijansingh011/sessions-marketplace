@@ -50,6 +50,21 @@ services:
       start_period: 40s
     restart: unless-stopped
 
+  # Background jobs: moves waitlists forward, sends emails, retries refunds.
+  worker:
+    build: ./backend
+    # Skips the entrypoint, because the backend already runs the migrations.
+    entrypoint: ["celery", "-A", "config", "worker", "--beat", "--schedule", "/tmp/beat"]
+    command: ["--concurrency", "2", "--loglevel", "WARNING"]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
   db:
     image: postgres:17-alpine
     environment:

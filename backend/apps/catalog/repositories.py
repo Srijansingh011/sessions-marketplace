@@ -17,11 +17,23 @@ def seat_filter(prefix=""):
     )
 
 
+def offer_filter(prefix=""):
+    """Waitlist offers that can still be claimed. Each one keeps a seat aside."""
+    return Q(**{f"{prefix}status": "offered", f"{prefix}offer_expires_at__gt": timezone.now()})
+
+
 class SessionRepository:
-    def _query(self):
-        return Session.objects.select_related("creator").annotate(
-            seats_taken=Count("bookings", filter=seat_filter("bookings__"))
+    def annotated(self):
+        # distinct, because joining two lists would otherwise count each row many times.
+        line = "waitlist_entries"
+        return Session.objects.annotate(
+            seats_taken=Count("bookings", filter=seat_filter("bookings__"), distinct=True),
+            seats_offered=Count(line, filter=offer_filter(f"{line}__"), distinct=True),
+            waitlist_size=Count(line, filter=Q(**{f"{line}__status": "waiting"}), distinct=True),
         )
+
+    def _query(self):
+        return self.annotated().select_related("creator")
 
     def search(self, *, q="", category="", price="", sort="soonest"):
         query = self._query().filter(
@@ -43,7 +55,7 @@ class SessionRepository:
         """Upcoming sessions this person could book: not theirs, not full, not booked yet."""
         return (
             self.search()
-            .filter(seats_taken__lt=F("capacity"))
+            .filter(capacity__gt=F("seats_taken") + F("seats_offered") + F("waitlist_size"))
             .exclude(creator=user)
             .exclude(pk__in=booked_ids)
         )

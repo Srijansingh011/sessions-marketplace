@@ -6,6 +6,8 @@ from django.utils import timezone
 from apps.bookings.repositories import BookingRepository
 from apps.core.exceptions import Conflict, DomainError, NotFound
 from apps.core.images import ImageService
+from apps.notifications.services import NotificationService
+from apps.waitlist.services import WaitlistService
 
 from .models import Session
 from .recommendations import rank
@@ -79,13 +81,15 @@ class SessionService:
         starts_at = fields.get("starts_at", session.starts_at)
         duration = fields.get("duration_minutes", session.duration_minutes)
         self._check_start(starts_at)
-        seats_taken = self.bookings.seats_taken(session)
+        waitlist = WaitlistService()
+        seats_taken = waitlist.reserved(session)
         if fields.get("capacity", session.capacity) < seats_taken:
-            raise Conflict(f"{seats_taken} seats are already booked.", "capacity_too_low")
+            raise Conflict(f"{seats_taken} seats are already booked or offered.", "capacity_too_low")
         if fields.get("status") == Session.Status.DRAFT and self.bookings.any_for(session):
             raise Conflict("A session with bookings can't go back to draft.", "has_bookings")
         fields["ends_at"] = self._end(starts_at, duration)
         self.sessions.update(session, **fields)
+        waitlist.fill(session)  # extra seats go to the people already waiting
         return self.get(creator, session_id)
 
     def set_cover(self, creator, session_id, upload):
@@ -117,8 +121,11 @@ class SessionService:
                 raise Conflict("This session has already started.", "already_started")
             self.sessions.update(session, status=Session.Status.CANCELLED)
             for booking in self.bookings.lock_live_for_session(session):
+                paid = booking.status == "confirmed" and booking.amount_paise > 0
                 self.bookings.set_status(booking, "cancelled")
                 refunds.request(booking)
+                NotificationService().session_cancelled(booking.user, session, refunded=paid)
+            WaitlistService().fill(session)  # closes the line and tells everyone in it
         refunds.process_pending(session_id=session_id)
         return self.get(creator, session_id)
 

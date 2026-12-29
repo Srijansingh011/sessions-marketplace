@@ -41,6 +41,8 @@ INSTALLED_APPS = [
     "apps.catalog",
     "apps.bookings",
     "apps.payments",
+    "apps.waitlist",
+    "apps.notifications",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -63,6 +65,23 @@ DATABASES = {
     }
 }
 REDIS_URL = env("REDIS_URL", "redis://redis:6379/0")
+
+CELERY_BROKER_URL = REDIS_URL
+CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 2}
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TASK_ACKS_LATE = True  # a job survives a worker restart; every job is safe to repeat
+CELERY_BEAT_SCHEDULE = {
+    "sweep-waitlists": {
+        "task": "apps.waitlist.tasks.sweep_waitlists",
+        "schedule": 10,
+        "options": {"expires": 10},
+    },
+    "retry-refunds": {
+        "task": "apps.payments.tasks.retry_refunds",
+        "schedule": 300,
+        "options": {"expires": 300},
+    },
+}
 
 AUTH_USER_MODEL = "accounts.User"
 LANGUAGE_CODE = "en-us"
@@ -118,6 +137,17 @@ RAZORPAY = {
     "api_url": "https://api.razorpay.com/v1",
 }
 BOOKING_HOLD_MINUTES = int(env("BOOKING_HOLD_MINUTES", "10"))
+WAITLIST_OFFER_MINUTES = int(env("WAITLIST_OFFER_MINUTES", "15"))
+
+# Without an SMTP server, emails are printed in the worker's log.
+EMAIL_HOST = env("EMAIL_HOST")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = env("EMAIL_FROM", "Prahar <no-reply@localhost>")
+EMAIL_BACKEND = f"django.core.mail.backends.{'smtp' if EMAIL_HOST else 'console'}.EmailBackend"
 
 STORAGE = {
     "endpoint": env("S3_ENDPOINT", "http://minio:9000"),

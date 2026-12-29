@@ -14,6 +14,7 @@ from apps.bookings.services import BookingService
 from apps.catalog.models import Session
 from apps.catalog.repositories import SessionRepository
 from apps.core.exceptions import Conflict, DomainError, NotFound, Unauthorized
+from apps.waitlist.repositories import WaitlistRepository
 
 from .gateway import GatewayError, RazorpayGateway
 from .models import Payment
@@ -172,4 +173,7 @@ class PaymentService:
                 return False
         elif booking.status != Booking.Status.PENDING:
             return False
-        return self.bookings.seats_taken(session, exclude_id=booking.pk) < session.capacity
+        # A seat already offered to someone on the waitlist is no longer free.
+        taken = self.bookings.seats_taken(session, exclude_id=booking.pk)
+        offered = WaitlistRepository().open_offers(session, exclude_user=booking.user)
+        return taken + offered < session.capacity

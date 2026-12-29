@@ -111,6 +111,11 @@ function SessionsTable() {
                   <TableCell>{priceLabel(session.price_paise)}</TableCell>
                   <TableCell className="tabular-nums">
                     {session.seats_taken} of {session.capacity}
+                    {session.waitlist_size > 0 && (
+                      <span className="block text-sm text-marigold">
+                        {session.waitlist_size} waiting
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={session.status} />

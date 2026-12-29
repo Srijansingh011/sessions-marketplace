@@ -10,6 +10,10 @@ from apps.accounts.models import User
 from apps.catalog.models import Session
 from apps.core.redis import get_redis
 from apps.payments.gateway import GatewayError, RazorpayGateway
+from config.celery import app as celery_app
+
+# Run jobs in the test itself, never in the live worker, which uses the real database.
+celery_app.conf.task_always_eager = True
 
 _ids = count(1)
 RAZORPAY = {

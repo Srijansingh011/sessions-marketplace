@@ -12,11 +12,13 @@ from django.utils import timezone
 
 from apps.catalog.models import Session
 from apps.catalog.repositories import SessionRepository
-from apps.core.exceptions import Conflict, Forbidden, NotFound
+from apps.core.exceptions import Conflict, NotFound
 from apps.payments.gateway import RazorpayGateway
+from apps.waitlist.services import WaitlistService
 
 from .models import Booking
 from .repositories import BookingRepository
+from .rules import check_open_to
 
 
 class BookingService:
@@ -38,23 +40,17 @@ class BookingService:
     def book(self, user, session_id):
         """Reserve a seat. Free sessions confirm at once; paid ones hold the seat."""
         session = self.sessions.lock(session_id)
-        if session is None or session.status == Session.Status.DRAFT:
-            raise NotFound("This session does not exist.")
-        if session.status == Session.Status.CANCELLED:
-            raise Conflict("This session was cancelled.", "session_cancelled")
-        if session.starts_at <= timezone.now():
-            raise Conflict("This session has already started.", "already_started")
-        if session.creator_id == user.pk:
-            raise Forbidden("You can't book your own session.", "own_session")
-
-        self.bookings.expire_stale_holds(user=user, session=session)
+        check_open_to(session, user)
+        waitlist = WaitlistService(bookings=self.bookings, sessions=self.sessions)
+        waitlist.fill(session)  # anyone in line gets free seats before we look for one
         existing = self.bookings.live(user, session)
         if existing:
             if existing.status == Booking.Status.CONFIRMED:
                 raise Conflict("You already have a seat in this session.", "already_booked")
             return self.get(user, existing.pk)  # resume the unpaid booking
 
-        if self.bookings.seats_taken(session) >= session.capacity:
+        # Try the offer first, or it would stay open and keep a second seat aside.
+        if not waitlist.claim(user, session) and not waitlist.has_room(session):
             raise Conflict("This session is full.", "sold_out")
 
         free = session.price_paise == 0
@@ -86,6 +82,7 @@ class BookingService:
                 raise Conflict("Sessions can't be cancelled after they start.", "already_started")
             self.bookings.set_status(booking, Booking.Status.CANCELLED)
             refunds.request(booking)
+            WaitlistService(bookings=self.bookings, sessions=self.sessions).fill(session)
         refunds.process_pending(booking_id=booking_id)
         return self.get(user, booking_id)
 

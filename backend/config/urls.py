@@ -8,4 +8,6 @@ urlpatterns = [
     path("api/", include("apps.catalog.urls")),
     path("api/", include("apps.bookings.urls")),
     path("api/", include("apps.payments.urls")),
+    path("api/", include("apps.waitlist.urls")),
+    path("api/", include("apps.notifications.urls")),
 ]

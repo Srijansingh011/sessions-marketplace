@@ -6,7 +6,11 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.accounts.services import DEMO_EMAILS
+from apps.bookings.models import Booking
 from apps.catalog.models import Session
+
+FULL_SESSION = "Tea in Silence"
+GUEST_EMAIL = "guest@demo.example"
 
 # title, summary, description, category, days from now, UTC hour, minutes, capacity, rupees
 SESSIONS = [
@@ -89,8 +93,11 @@ class Command(BaseCommand):
             User.Role.CREATOR,
             "Sample teacher account. Sign in with it to try the creator dashboard.",
         )
+        self._full_session(creator)
         now = timezone.now()
-        if Session.objects.filter(creator=creator, starts_at__gt=now).exists():
+        if Session.objects.filter(creator=creator, starts_at__gt=now).exclude(
+            title=FULL_SESSION
+        ).exists():
             self.stdout.write("Demo sessions already present.")
             return
         for title, summary, text, category, days, hour, minutes, capacity, rupees in SESSIONS:
@@ -112,6 +119,37 @@ class Command(BaseCommand):
                 status=Session.Status.PUBLISHED,
             )
         self.stdout.write(f"Created {len(SESSIONS)} demo sessions.")
+
+    def _full_session(self, creator):
+        """One sold-out session, so the waitlist can be tried straight away."""
+        now = timezone.now()
+        if Session.objects.filter(
+            creator=creator, title=FULL_SESSION, starts_at__gt=now
+        ).exists():
+            return
+        start = (now + timedelta(days=4)).replace(hour=12, minute=30, second=0, microsecond=0)
+        session = Session.objects.create(
+            creator=creator,
+            title=FULL_SESSION,
+            summary="One pot of tea and an hour without a word.",
+            description="We brew, pour and drink together in silence, then share a few words at the "
+            "end. Places are few on purpose, so it fills up quickly.\n\nHave your favourite tea "
+            "and a cup ready.",
+            category="meditation",
+            starts_at=start,
+            ends_at=start + timedelta(minutes=60),
+            duration_minutes=60,
+            capacity=1,
+            price_paise=0,
+            meeting_url="https://example.com/demo-room",
+            status=Session.Status.PUBLISHED,
+        )
+        guest = User.objects.filter(email=GUEST_EMAIL).first() or User.objects.create_user(
+            email=GUEST_EMAIL, name="Demo Guest"
+        )
+        Booking.objects.create(
+            user=guest, session=session, status=Booking.Status.CONFIRMED, amount_paise=0
+        )
 
     @staticmethod
     def _account(kind, name, role, bio):

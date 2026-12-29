@@ -6,7 +6,7 @@ import { CATEGORIES, formatDay, formatTime, priceLabel } from '@/lib/format'
 import type { Session } from '@/lib/types'
 
 function seatsLabel(session: Session) {
-  if (session.seats_left === 0) return 'Full'
+  if (session.seats_left === 0) return 'Full, join waitlist'
   return session.seats_left <= 5 ? `${session.seats_left} seats left` : ''
 }
 

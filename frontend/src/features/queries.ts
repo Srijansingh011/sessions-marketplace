@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { openCheckout } from '@/lib/razorpay'
@@ -7,11 +8,13 @@ import type {
   CreatorBooking,
   CreatorSession,
   Me,
+  Notification,
   Overview,
   Page,
   Recommendation,
   Session,
   SessionInput,
+  WaitlistEntry,
 } from '@/lib/types'
 import { useAuth } from './auth'
 
@@ -59,6 +62,37 @@ export function useBookings(scope: 'active' | 'past', page = 1, page_size = 12) 
   })
 }
 
+// Offers are timed, so these two check for news while the page is open.
+const POLL_MS = 15_000
+
+export function useWaitlist() {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: ['waitlist'],
+    queryFn: () => get<WaitlistEntry[]>('/waitlist'),
+    enabled: user !== null,
+    refetchInterval: (query) => (query.state.data?.length ? POLL_MS : false),
+  })
+}
+
+export function useNotifications() {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => get<{ unread: number; results: Notification[] }>('/notifications'),
+    enabled: user !== null,
+    refetchInterval: POLL_MS,
+  })
+}
+
+export function useMarkRead() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (up_to: number) => api.post('/notifications/read', { up_to }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
+
 export const useCreatorSessions = (page = 1) =>
   useQuery({
     queryKey: ['creator', 'sessions', page],
@@ -84,14 +118,17 @@ export const useOverview = () =>
   useQuery({ queryKey: ['creator', 'overview'], queryFn: () => get<Overview>('/creator/overview') })
 
 /** Seats, bookings and totals depend on each other, so refresh them together. */
-function useRefreshAll() {
+export function useRefreshAll() {
   const client = useQueryClient()
-  return () =>
-    Promise.all(
-      ['sessions', 'session', 'recommendations', 'bookings', 'creator'].map((key) =>
-        client.invalidateQueries({ queryKey: [key] }),
+  return useCallback(
+    () =>
+      Promise.all(
+        ['sessions', 'session', 'recommendations', 'bookings', 'waitlist', 'creator'].map((key) =>
+          client.invalidateQueries({ queryKey: [key] }),
+        ),
       ),
-    )
+    [client],
+  )
 }
 
 /** Resolves to the confirmed booking, or null when the buyer closed the payment window. */
@@ -117,6 +154,23 @@ export function useBook(user: Me | null) {
 export function usePay(user: Me) {
   const refresh = useRefreshAll()
   return useMutation({ mutationFn: (booking: Booking) => pay(booking, user), onSettled: refresh })
+}
+
+export function useJoinWaitlist() {
+  const refresh = useRefreshAll()
+  return useMutation({
+    mutationFn: async (session_id: number) =>
+      (await api.post<WaitlistEntry>('/waitlist', { session_id })).data,
+    onSettled: refresh,
+  })
+}
+
+export function useLeaveWaitlist() {
+  const refresh = useRefreshAll()
+  return useMutation({
+    mutationFn: (sessionId: number) => api.delete(`/waitlist/${sessionId}`),
+    onSettled: refresh,
+  })
 }
 
 export function useCancelBooking() {

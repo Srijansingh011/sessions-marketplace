@@ -37,14 +37,17 @@ class SessionSerializer(serializers.ModelSerializer):
         return media_url(session.cover_key)
 
     def get_seats_left(self, session):
-        return max(0, session.capacity - session.seats_taken)
+        """Seats anyone can book now. Freed seats go to the waitlist first."""
+        kept = session.seats_taken + session.seats_offered + session.waitlist_size
+        return max(0, session.capacity - kept)
 
 
 class CreatorSessionSerializer(SessionSerializer):
     seats_taken = serializers.IntegerField()
+    waitlist_size = serializers.IntegerField()
 
     class Meta(SessionSerializer.Meta):
-        fields = [*SessionSerializer.Meta.fields, "meeting_url", "seats_taken"]
+        fields = [*SessionSerializer.Meta.fields, "meeting_url", "seats_taken", "waitlist_size"]
 
 
 class SessionWriteSerializer(serializers.Serializer):

@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/features/auth'
 import { ProfileForm } from '@/features/profile-form'
 import { useBookings, useCancelBooking, usePay } from '@/features/queries'
+import { WaitlistSection } from '@/features/waitlist'
 import { formatDay, formatPrice, formatTime, priceLabel } from '@/lib/format'
 import type { Booking, Me } from '@/lib/types'
 
@@ -155,6 +156,7 @@ export default function Dashboard() {
           <TabsTrigger value="profile">Profile</TabsTrigger>
         </TabsList>
         <TabsContent value="active">
+          <WaitlistSection />
           <BookingList scope="active" user={user} />
         </TabsContent>
         <TabsContent value="past">

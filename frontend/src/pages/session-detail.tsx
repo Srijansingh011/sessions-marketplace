@@ -9,7 +9,8 @@ import { TicketDialog } from '@/components/ticket'
 import { Button } from '@/components/ui/button'
 import { UserAvatar } from '@/components/user-avatar'
 import { useAuth } from '@/features/auth'
-import { useBook, useBookings, useSession } from '@/features/queries'
+import { useBook, useBookings, useSession, useWaitlist } from '@/features/queries'
+import { WaitlistPanel } from '@/features/waitlist'
 import { errorCode } from '@/lib/api'
 import { CATEGORIES, formatDay, formatTime, priceLabel, timeZoneName } from '@/lib/format'
 import type { Booking, Session } from '@/lib/types'
@@ -23,14 +24,14 @@ function BookingPanel({ session }: { session: Session }) {
   const [ticket, setTicket] = useState<Booking | null>(null)
   const mine = active.data?.results.find((booking) => booking.session.id === session.id)
 
+  const entry = useWaitlist().data?.find((item) => item.session.id === session.id)
+
   const started = new Date(session.starts_at) <= new Date()
   const paid = session.price_paise > 0
 
+  const signIn = () => navigate('/login', { state: { from: `/sessions/${session.id}` } })
   const submit = () => {
-    if (!user) {
-      navigate('/login', { state: { from: `/sessions/${session.id}` } })
-      return
-    }
+    if (!user) return signIn()
     book.mutate(session.id, {
       onSuccess: (booking) => {
         if (booking?.status === 'confirmed') setTicket(booking)
@@ -58,8 +59,17 @@ function BookingPanel({ session }: { session: Session }) {
         <Link to={`/creator/sessions/${session.id}`}>Edit your session</Link>
       </Button>
     )
-  } else if (session.seats_left === 0 && !mine) {
-    action = <p className="font-semibold text-rani">This session is full.</p>
+  } else if ((session.seats_left === 0 || entry) && !mine) {
+    action = (
+      <WaitlistPanel
+        session={session}
+        entry={entry}
+        signedIn={user !== null}
+        busy={book.isPending || loading}
+        onSignIn={signIn}
+        onClaim={submit}
+      />
+    )
   } else {
     action = (
       <>

@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/features/auth'
+import { NotificationBell } from '@/features/notifications'
 import { errorMessage } from '@/lib/api'
 
 function Logo() {
@@ -104,9 +105,12 @@ export function Layout() {
                   </NavLink>
                 )}
               </div>
-              <div className="ml-2 flex min-w-9 justify-end">
+              <div className="ml-2 flex min-w-9 items-center justify-end gap-2">
                 {user ? (
-                  <AccountMenu />
+                  <>
+                    <NotificationBell />
+                    <AccountMenu />
+                  </>
                 ) : (
                   !loading && (
                     <Button asChild>

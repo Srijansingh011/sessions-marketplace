@@ -46,6 +46,7 @@ export interface Recommendation {
 export interface CreatorSession extends Session {
   meeting_url: string
   seats_taken: number
+  waitlist_size: number
 }
 
 export interface SessionInput {
@@ -83,6 +84,25 @@ export interface Booking {
     | 'status'
     | 'creator'
   >
+}
+
+export interface WaitlistEntry {
+  id: number
+  status: 'waiting' | 'offered'
+  position: number
+  offer_expires_at: string | null
+  price_paise: number
+  session: Booking['session']
+}
+
+export interface Notification {
+  id: number
+  kind: 'seat_offered' | 'offer_missed' | 'session_cancelled'
+  title: string
+  body: string
+  session_id: number | null
+  read_at: string | null
+  created_at: string
 }
 
 export interface CreatorBooking {

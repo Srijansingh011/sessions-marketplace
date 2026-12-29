@@ -7,7 +7,8 @@ sessions and see who booked. Built for the Ahoum full-stack assignment.
 | --- | --- |
 | Frontend | React 19, Vite, TypeScript, Tailwind, shadcn/ui, React Bits (client-side only) |
 | Backend | Django 5.2, Django REST Framework, SimpleJWT |
-| Data | PostgreSQL 17, Redis 7 (rate limits, OAuth state), MinIO (images) |
+| Data | PostgreSQL 17, Redis 7 (rate limits, OAuth state, job queue), MinIO (images) |
+| Background | Celery worker (waitlist offers, emails, refund retries) |
 | Edge | Nginx reverse proxy, the only container with a published port |
 | Bonus | Razorpay payments and refunds, MinIO uploads, rate limiting |
 
@@ -77,6 +78,8 @@ Use Razorpay's published test cards or test UPI ids in the payment window.
 browser -> nginx -+-> /        frontend  (static React build)
                   +-> /api/    backend   (Django + DRF) -> PostgreSQL, Redis, Razorpay
                   +-> /media/  MinIO     (read-only images)
+
+worker (Celery) <- Redis queue <- backend; works on the same PostgreSQL
 ```
 
 The backend is MVC with a service and a repository layer. A request passes through:
@@ -96,6 +99,8 @@ backend/apps/
   catalog/    sessions
   bookings/   booking rules
   payments/   Razorpay orders, verification, webhook, refunds
+  waitlist/   the line for full sessions, timed seat offers
+  notifications/  in-app messages and emails
 frontend/src/
   pages/      one file per screen
   features/   auth state, API queries, profile form
@@ -114,11 +119,32 @@ frontend/src/
 - **Payments.** An unpaid seat is held for 10 minutes. A booking is confirmed only after the
   signature, order, amount and capture status all check out with Razorpay. If someone pays after
   their seat has gone, the money is refunded automatically.
-- **Failed refunds** stay marked and are retried by
-  `docker-compose exec backend python manage.py process_refunds`. Schedule it in production.
+- **Failed refunds** stay marked, and the worker retries them every 5 minutes. To retry at once, run
+  `docker-compose exec backend python manage.py process_refunds`.
 - **Uploads** are decoded and re-encoded to WebP, so only real images reach storage.
 - **MinIO image.** MinIO withdrew its official Docker images, so this uses Chainguard's build,
   pinned by digest.
+
+### Waitlist
+
+When a session is full, people can join a waitlist instead of leaving. When a seat frees up:
+
+1. The seat is offered to the first person in line, **in the same transaction** that freed it.
+2. They get a notification in the app and by email, and `WAITLIST_OFFER_MINUTES` (15) to claim it.
+3. If they pass or the time runs out, the offer moves to the next person.
+4. For a paid session, claiming starts the usual payment hold. If they don't pay, the seat moves on.
+
+A seat can free up through a cancellation, an unpaid hold running out, or the creator adding seats.
+
+- **Nobody can jump the line.** An open offer counts as a taken seat, and new visitors can book only
+  once the line is empty. Every step takes the session's row lock, so simultaneous requests queue up.
+- **PostgreSQL holds the queue; Redis only carries jobs.** The worker looks for stalled lines every 10
+  seconds, and each step is safe to repeat, so a restart of Redis or the worker loses nobody's place.
+- **Email** is printed in the worker's log until `EMAIL_HOST` is set (`docker-compose logs worker`).
+
+To try it: sign in as **Demo user**, open **Tea in Silence** (it starts full) and join the waitlist.
+Then, in a private window, sign in as **Demo creator** and raise that session's seats from 1 to 2. The
+demo user is offered the new seat within seconds.
 
 ### Recommendations
 
