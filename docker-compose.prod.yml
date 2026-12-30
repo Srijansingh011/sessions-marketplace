@@ -1,0 +1,25 @@
+# Added on top of docker-compose.yml on a public server (see "Going to production" in the README).
+# The .env from scripts/make_env.sh switches it on.
+# Caddy gets and renews the HTTPS certificate for DOMAIN, then passes requests to Nginx.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    command: ["caddy", "reverse-proxy", "--from", "${DOMAIN:?Set DOMAIN in .env}", "--to", "proxy:80"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - proxy
+    restart: unless-stopped
+
+  proxy:
+    # Reachable only through Caddy.
+    ports: !reset []
+    volumes:
+      - ./nginx/behind-proxy.conf:/etc/nginx/extra/behind-proxy.conf:ro
+
+volumes:
+  caddy_data:

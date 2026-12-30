@@ -304,6 +304,29 @@ cd frontend && npm install && npm run dev
 
 ## Going to production
 
-Set a strong `DJANGO_SECRET_KEY` and new database and storage passwords, set `ENABLE_DEMO_LOGIN` and
-`SEED_DEMO_DATA` to `false`, set `PUBLIC_URL` to your `https://` address, add the host to
-`DJANGO_ALLOWED_HOSTS`, and terminate TLS in front of Nginx.
+One Linux server with 2 GB of memory runs everything. `docker-compose.prod.yml` adds Caddy, which gets
+and renews the HTTPS certificate, and leaves ports 80 and 443 as the only open ones.
+
+1. Point your domain's DNS A record at the server, and allow ports 22, 80 and 443 in its firewall.
+2. On the server, install Docker and get the code:
+
+   ```sh
+   curl -fsSL https://get.docker.com | sh
+   git clone https://github.com/Srijansingh011/sessions-marketplace.git
+   cd sessions-marketplace
+   ```
+
+3. Write a `.env` with fresh random secrets, and start:
+
+   ```sh
+   sh scripts/make_env.sh your-domain.example
+   docker compose up -d --build
+   ```
+
+4. Add `https://your-domain.example/auth/callback/google` (and `/github`) to your OAuth apps, put the
+   keys in `.env`, and run `docker compose up -d` again.
+
+Demo sign-in and sample data stay on, so that evaluators can look around. For real use, set
+`ENABLE_DEMO_LOGIN` and `SEED_DEMO_DATA` to `false`: anyone can sign in to the demo accounts.
+
+To update, run `git pull && docker compose up -d --build`.

@@ -3,3 +3,4 @@
 nginx/nginx.conf text eol=lf
 *.jpg binary
 *.webm binary
+nginx/*.conf text eol=lf
