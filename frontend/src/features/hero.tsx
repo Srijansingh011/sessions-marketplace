@@ -32,7 +32,7 @@ export function Hero({
         {/* Keeps the text readable whatever the moving background is doing. */}
         <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-transparent" />
       </div>
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-10 pb-6 sm:px-6 md:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pt-10 sm:gap-12 pb-6 sm:px-6 md:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
         <div>
           <h1 className="max-w-xl font-display text-5xl leading-[1.08] sm:text-6xl lg:text-[4.25rem]">
             <BlurText text="Find an hour that belongs to you" delay={70} distance={16} />
@@ -42,12 +42,17 @@ export function Hero({
               Live meditation, yoga, breathwork and sound sessions in small groups. Pick a time of
               day, book a seat, and join from home.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-8 flex gap-3 max-sm:flex-col sm:items-center">
               <PrimaryButton onClick={showSessions}>
                 {prahar ? `See ${praharLabel(prahar)}` : 'See upcoming sessions'}
               </PrimaryButton>
               {!user && !loading && (
-                <Button asChild size="lg" variant="ghost" className="h-12 text-base">
+                <Button
+                  asChild
+                  size="lg"
+                  variant="ghost"
+                  className="h-12 text-base max-sm:border max-sm:border-input max-sm:bg-card/70"
+                >
                   <Link to="/login">Sign in to book</Link>
                 </Button>
               )}
@@ -56,7 +61,7 @@ export function Hero({
         </div>
 
         <div>
-          <div aria-hidden="true" className="mx-auto aspect-square w-full max-w-[30rem]">
+          <div aria-hidden="true" className="mx-auto aspect-square w-full max-w-[17rem] sm:max-w-[30rem]">
             <CrystalizedBall color="#f0a01e" speed={0.7} />
           </div>
           <div role="group" aria-labelledby="time-of-day" className="mx-auto mt-6 max-w-[28rem]">
@@ -74,12 +79,12 @@ export function Hero({
                     aria-pressed={chosen}
                     aria-label={praharLabel(number)}
                     onClick={() => onPrahar(chosen ? undefined : number)}
-                    className={`rounded-md border px-1 py-2 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                    className={`rounded-md border px-1 py-2 text-sm whitespace-nowrap transition-colors max-sm:h-11 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                       chosen
                         ? 'border-marigold bg-marigold font-semibold text-ink'
                         : current
                           ? 'border-marigold/60 bg-card hover:bg-accent'
-                          : 'border-transparent hover:bg-accent'
+                          : 'border-border bg-card/70 hover:bg-accent sm:border-transparent sm:bg-transparent'
                     }`}
                   >
                     {from === 0 ? '12 am' : from === 12 ? '12 pm' : hourLabel(from)}

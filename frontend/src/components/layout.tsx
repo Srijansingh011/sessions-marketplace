@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { CalendarDays, LayoutDashboard, Sprout, Ticket } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Backdrop } from '@/components/backdrop'
@@ -72,6 +73,36 @@ function AccountMenu() {
   )
 }
 
+/** Phones have no room for the links in the header, so signed-in people get them here. */
+function PhoneMenu({ creator }: { creator: boolean }) {
+  const items = [
+    { to: '/', label: 'Sessions', icon: CalendarDays },
+    { to: '/dashboard', label: 'Bookings', icon: Ticket },
+    { to: '/journey', label: 'Journey', icon: Sprout },
+    ...(creator ? [{ to: '/creator', label: 'Teach', icon: LayoutDashboard }] : []),
+  ]
+  return (
+    <nav
+      aria-label="Phone menu"
+      className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+    >
+      {items.map(({ to, label, icon: Icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={to === '/'}
+          className={({ isActive }) =>
+            `flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset ${isActive ? 'text-marigold' : 'text-muted-foreground'}`
+          }
+        >
+          <Icon className="size-5" aria-hidden="true" />
+          {label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
 export function Layout() {
   const { user, loading } = useAuth()
   const { pathname, hash } = useLocation()
@@ -82,7 +113,7 @@ export function Layout() {
   }, [pathname, hash])
   return (
     <ClickSpark sparkColor="#f0a01e" sparkCount={10} sparkRadius={26}>
-      <div className="flex min-h-dvh flex-col">
+      <div className={`flex min-h-dvh flex-col ${user ? 'max-md:pb-16' : ''}`}>
         <Backdrop />
         <a
           href="#main"
@@ -133,7 +164,7 @@ export function Layout() {
             </nav>
           </div>
         </header>
-        <main id="main" className={`flex-1 ${pathname === '/' ? '' : 'pb-20'}`}>
+        <main id="main" className={`flex-1 overflow-x-clip ${pathname === '/' ? '' : 'pb-20'}`}>
           <Outlet />
         </main>
         <footer className="border-t bg-background/75">
@@ -150,7 +181,10 @@ export function Layout() {
                 hours long.
               </p>
             </div>
-            <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <nav
+              aria-label="Footer"
+              className="flex flex-wrap gap-x-6 gap-y-2 text-sm max-sm:[&>a]:py-2"
+            >
               <Link to="/#sessions" className="hover:underline">
                 Sessions
               </Link>
@@ -165,6 +199,7 @@ export function Layout() {
             </nav>
           </div>
         </footer>
+        {user && <PhoneMenu creator={user.role === 'creator'} />}
       </div>
     </ClickSpark>
   )

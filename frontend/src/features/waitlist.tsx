@@ -155,7 +155,7 @@ export function WaitlistSection() {
                   )}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col">
                 {entry.status === 'offered' && (
                   <Button asChild>
                     <Link to={`/sessions/${entry.session.id}`}>Claim your seat</Link>

@@ -29,7 +29,12 @@ createRoot(document.getElementById('root')!).render(
         <BrowserRouter>
           <AuthProvider>
             <App />
-            <Toaster theme="dark" position="bottom-center" richColors />
+            <Toaster
+              theme="dark"
+              position="bottom-center"
+              richColors
+              mobileOffset={{ bottom: 84 }} // clear of the phone menu
+            />
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>

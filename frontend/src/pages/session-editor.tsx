@@ -97,7 +97,7 @@ function EditorForm({ session }: { session?: CreatorSession }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-8 grid gap-10 lg:grid-cols-[1fr_20rem]">
+    <form onSubmit={submit} className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-[1fr_20rem]">
       <div className="space-y-6">
         <Field id="title" label="Title" error={errors.title}>
           {(props) => (
@@ -154,6 +154,7 @@ function EditorForm({ session }: { session?: CreatorSession }) {
             <Label>Category</Label>
             <div>
               <GlideSelect
+                className="max-sm:w-full max-sm:[&>button]:h-11 max-sm:[&>button]:w-full"
                 ariaLabel="Category"
                 {...GLIDE_THEME}
                 value={form.category}
@@ -249,16 +250,6 @@ function EditorForm({ session }: { session?: CreatorSession }) {
             )}
           </Field>
         </div>
-        <div className="flex flex-wrap gap-3 border-t pt-6">
-          <Button type="submit" size="lg" value="published" disabled={busy}>
-            {busy ? 'Saving' : published ? 'Save changes' : 'Publish session'}
-          </Button>
-          {!published && (
-            <Button type="submit" size="lg" variant="outline" value="draft" disabled={busy}>
-              Save as draft
-            </Button>
-          )}
-        </div>
       </div>
       <aside className="self-start">
         <Cover session={preview} className="aspect-[16/10] rounded-xl" />
@@ -274,6 +265,16 @@ function EditorForm({ session }: { session?: CreatorSession }) {
           JPEG, PNG or WebP, up to 5 MB. Without a cover we draw the sky at your start time.
         </p>
       </aside>
+      <div className="flex gap-3 border-t pt-6 max-sm:flex-col lg:col-start-1">
+        <Button type="submit" size="lg" value="published" disabled={busy}>
+          {busy ? 'Saving' : published ? 'Save changes' : 'Publish session'}
+        </Button>
+        {!published && (
+          <Button type="submit" size="lg" variant="outline" value="draft" disabled={busy}>
+            Save as draft
+          </Button>
+        )}
+      </div>
     </form>
   )
 }

@@ -152,7 +152,7 @@ function AfterSessionForm({ booking, onClose }: { booking: Booking; onClose: () 
           <Button
             type="button"
             variant="ghost"
-            className="sm:mr-auto"
+            className="max-sm:w-full sm:mr-auto"
             disabled={remove.isPending}
             onClick={() => remove.mutate(booking.id, { onSuccess: onClose })}
           >
@@ -161,6 +161,7 @@ function AfterSessionForm({ booking, onClose }: { booking: Booking; onClose: () 
         )}
         <Button
           type="submit"
+          className="max-sm:w-full"
           disabled={
             save.isPending ||
             needsRating ||

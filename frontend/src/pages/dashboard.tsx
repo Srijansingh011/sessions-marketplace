@@ -95,12 +95,16 @@ function BookingList({ scope, user }: { scope: 'active' | 'past'; user: Me }) {
                 <p className="mt-1 text-sm">{note(booking)}</p>
               </div>
               {booking.completed && (
-                <Button variant="outline" onClick={() => setReviewing(booking)}>
+                <Button
+                  variant="outline"
+                  className="max-sm:w-full"
+                  onClick={() => setReviewing(booking)}
+                >
                   {booking.review || booking.reflection ? 'Edit review' : 'Review and reflect'}
                 </Button>
               )}
               {scope === 'active' && (
-                <div className="flex gap-2">
+                <div className="flex gap-2 max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col">
                   {booking.status === 'confirmed' ? (
                     <Button asChild>
                       <Link to={`/bookings/${booking.id}`}>View ticket</Link>

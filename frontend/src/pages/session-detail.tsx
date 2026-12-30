@@ -126,7 +126,7 @@ export default function SessionDetail() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
       <Cover session={session} className="aspect-[16/9] rounded-xl sm:aspect-[3/1]" />
-      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_21rem]">
+      <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-[1fr_21rem] lg:grid-rows-[auto_1fr]">
         <article>
           <Reveal>
             <p className="text-muted-foreground">{CATEGORIES[session.category]}</p>
@@ -138,8 +138,14 @@ export default function SessionDetail() {
               {session.description}
             </div>
           </Reveal>
+        </article>
+        {/* Second in the page, so on a phone the booking comes before the reviews. */}
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <BookingPanel session={session} />
+        </div>
+        <div>
           <Reveal index={1}>
-            <section className="mt-10 flex gap-4 border-t pt-8">
+            <section className="flex gap-4 border-t pt-8">
               <UserAvatar user={session.creator} className="size-14" />
               <div>
                 <h2 className="text-lg font-semibold">{session.creator.name}</h2>
@@ -153,9 +159,6 @@ export default function SessionDetail() {
             </section>
             <CreatorReviews creator={session.creator} />
           </Reveal>
-        </article>
-        <div>
-          <BookingPanel session={session} />
         </div>
       </div>
     </div>

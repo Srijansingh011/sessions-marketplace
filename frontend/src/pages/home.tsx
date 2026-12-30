@@ -93,7 +93,7 @@ export default function Home() {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <div className="relative min-w-60 flex-1">
+            <div className="relative min-w-60 flex-1 max-sm:basis-full">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
@@ -105,11 +105,12 @@ export default function Home() {
                 value={search}
                 maxLength={100}
                 onChange={(event) => setSearch(event.target.value)}
-                className="h-10 bg-card pl-9"
+                className="h-10 bg-card pl-9 max-sm:h-11"
               />
             </div>
             <GlideSelect
               {...GLIDE_THEME}
+              className="max-sm:flex-1 max-sm:[&>button]:h-11 max-sm:[&>button]:w-full"
               ariaLabel="Price"
               value={filters.price || 'any'}
               onChange={(value) => update({ price: value === 'any' ? '' : value })}
@@ -121,6 +122,7 @@ export default function Home() {
             />
             <GlideSelect
               {...GLIDE_THEME}
+              className="max-sm:flex-1 max-sm:[&>button]:h-11 max-sm:[&>button]:w-full"
               align="right"
               ariaLabel="Sort by"
               value={filters.sort}
@@ -133,7 +135,7 @@ export default function Home() {
             />
           </div>
 
-          <div role="group" aria-label="Category" className="mt-4 flex flex-wrap gap-2">
+          <div role="group" aria-label="Category" className="mt-4 flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none] sm:flex-wrap">
             {[['', 'All'], ...Object.entries(CATEGORIES)].map(([value, label]) => (
               <Button
                 key={value}
@@ -146,7 +148,12 @@ export default function Home() {
               </Button>
             ))}
             {prahar && (
-              <Button size="sm" variant="outline" onClick={() => update({ prahar: '' })}>
+              <Button
+                size="sm"
+                variant="outline"
+                className="max-sm:order-first"
+                onClick={() => update({ prahar: '' })}
+              >
                 {praharLabel(prahar)}
                 <X aria-label="Remove time filter" />
               </Button>

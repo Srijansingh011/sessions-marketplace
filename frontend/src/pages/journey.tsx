@@ -28,9 +28,9 @@ function Totals({ journey }: { journey: Journey }) {
     ['Teachers', String(journey.teachers)],
   ]
   return (
-    <dl className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3">
+    <dl className="grid gap-px overflow-hidden rounded-xl border bg-border max-sm:grid-cols-2 sm:grid-cols-3">
       {items.map(([label, value]) => (
-        <div key={label} className="bg-card p-5">
+        <div key={label} className="bg-card p-5 max-sm:nth-2:order-first max-sm:nth-2:col-span-2">
           <dt className="text-sm text-muted-foreground">{label}</dt>
           <dd className="mt-1 font-display text-4xl">{value}</dd>
         </div>
@@ -111,6 +111,7 @@ function Activity({ bookings, onOpen }: { bookings: Booking[]; onOpen: (b: Booki
                 )}
               </div>
               <Button
+                className="max-sm:w-full"
                 variant={booking.review || booking.reflection ? 'outline' : 'default'}
                 onClick={() => onOpen(booking)}
               >
@@ -174,7 +175,7 @@ export default function JourneyPage() {
               : 'Your finished sessions add up here.'}
           </p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
           <Button
             size="icon"
             variant="ghost"

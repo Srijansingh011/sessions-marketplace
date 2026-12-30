@@ -62,7 +62,7 @@ function Confirmed({ booking, isNew }: { booking: Booking; isNew: boolean }) {
           <Ticket booking={booking} />
         </div>
         <div className="flex justify-center sm:hidden">
-          <Ticket booking={booking} width={320} />
+          <Ticket booking={booking} width={Math.min(320, window.innerWidth - 32)} />
         </div>
       </Reveal>
 
@@ -76,7 +76,7 @@ function Confirmed({ booking, isNew }: { booking: Booking; isNew: boolean }) {
           ))}
         </dl>
         {!over && (
-          <div className="mt-6 flex flex-wrap gap-3 border-t pt-6">
+          <div className="mt-6 flex gap-3 border-t pt-6 max-sm:flex-col sm:flex-wrap">
             {booking.meeting_url && (
               <Button asChild>
                 <a href={booking.meeting_url} target="_blank" rel="noopener noreferrer">
@@ -114,7 +114,7 @@ function Confirmed({ booking, isNew }: { booking: Booking; isNew: boolean }) {
           </ul>
         </section>
       )}
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div className="mt-8 flex gap-3 max-sm:flex-col sm:flex-wrap">
         <Button asChild variant="secondary">
           <Link to="/dashboard">My bookings</Link>
         </Button>

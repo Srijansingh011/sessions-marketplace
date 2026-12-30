@@ -74,9 +74,54 @@ function SessionsTable() {
       </EmptyState>
     )
   }
+
+  const editable = (session: CreatorSession) =>
+    session.status === 'draft' ||
+    (session.status === 'published' && new Date(session.starts_at) > new Date())
+  const title = (session: CreatorSession) =>
+    session.status === 'draft' ? (
+      session.title
+    ) : (
+      <Link to={`/sessions/${session.id}`} className="hover:underline">
+        {session.title}
+      </Link>
+    )
+
   return (
     <>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      {/* The table needs a wide screen. Below that, each session is a card with its buttons in view. */}
+      <ul className="divide-y rounded-xl border bg-card lg:hidden">
+        {data.results.map((session) => (
+          <li key={session.id} className="flex flex-wrap items-center gap-x-5 gap-y-4 p-4 sm:p-5">
+            <div className="min-w-56 flex-1">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-lg leading-snug font-medium">{title(session)}</p>
+                <StatusBadge status={session.status} />
+              </div>
+              <p className="mt-1 text-muted-foreground">
+                {formatDay(session.starts_at)}, {formatTime(session.starts_at)}
+              </p>
+              <p className="mt-1 text-sm tabular-nums">
+                {priceLabel(session.price_paise)}, {session.seats_taken} of {session.capacity} booked
+                {session.waitlist_size > 0 && (
+                  <span className="text-marigold">, {session.waitlist_size} waiting</span>
+                )}
+              </p>
+            </div>
+            {editable(session) && (
+              <div className="grid grid-cols-2 gap-2 max-sm:w-full">
+                <Button asChild variant="outline">
+                  <Link to={`/creator/sessions/${session.id}`}>Edit</Link>
+                </Button>
+                <Button variant="outline" onClick={() => setTarget(session)}>
+                  {session.status === 'draft' ? 'Delete' : 'Cancel'}
+                </Button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="overflow-x-auto rounded-xl border bg-card max-lg:hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -91,51 +136,40 @@ function SessionsTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data.results.map((session) => {
-              const upcoming = new Date(session.starts_at) > new Date()
-              const editable =
-                session.status === 'draft' || (session.status === 'published' && upcoming)
-              return (
-                <TableRow key={session.id}>
-                  <TableCell className="min-w-48 pl-5 font-medium whitespace-normal">
-                    {session.status === 'draft' ? (
-                      session.title
-                    ) : (
-                      <Link to={`/sessions/${session.id}`} className="hover:underline">
-                        {session.title}
-                      </Link>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {formatDay(session.starts_at)}, {formatTime(session.starts_at)}
-                  </TableCell>
-                  <TableCell>{priceLabel(session.price_paise)}</TableCell>
-                  <TableCell className="tabular-nums">
-                    {session.seats_taken} of {session.capacity}
-                    {session.waitlist_size > 0 && (
-                      <span className="block text-sm text-marigold">
-                        {session.waitlist_size} waiting
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={session.status} />
-                  </TableCell>
-                  <TableCell className="pr-5 text-right">
-                    {editable && (
-                      <>
-                        <Button asChild size="sm" variant="ghost">
-                          <Link to={`/creator/sessions/${session.id}`}>Edit</Link>
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setTarget(session)}>
-                          {session.status === 'draft' ? 'Delete' : 'Cancel'}
-                        </Button>
-                      </>
-                    )}
-                  </TableCell>
-                </TableRow>
-              )
-            })}
+            {data.results.map((session) => (
+              <TableRow key={session.id}>
+                <TableCell className="min-w-48 pl-5 font-medium whitespace-normal">
+                  {title(session)}
+                </TableCell>
+                <TableCell>
+                  {formatDay(session.starts_at)}, {formatTime(session.starts_at)}
+                </TableCell>
+                <TableCell>{priceLabel(session.price_paise)}</TableCell>
+                <TableCell className="tabular-nums">
+                  {session.seats_taken} of {session.capacity}
+                  {session.waitlist_size > 0 && (
+                    <span className="block text-sm text-marigold">
+                      {session.waitlist_size} waiting
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <StatusBadge status={session.status} />
+                </TableCell>
+                <TableCell className="pr-5 text-right">
+                  {editable(session) && (
+                    <>
+                      <Button asChild size="sm" variant="ghost">
+                        <Link to={`/creator/sessions/${session.id}`}>Edit</Link>
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setTarget(session)}>
+                        {session.status === 'draft' ? 'Delete' : 'Cancel'}
+                      </Button>
+                    </>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </div>
@@ -179,7 +213,21 @@ function BookingsTable() {
   }
   return (
     <>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <ul className="divide-y rounded-xl border bg-card md:hidden">
+        {data.results.map((booking) => (
+          <li key={booking.id} className="p-4">
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 font-medium break-words">{booking.guest.name}</p>
+              <StatusBadge status={booking.status} />
+            </div>
+            <p className="mt-1 text-muted-foreground">{booking.session.title}</p>
+            <p className="mt-1 text-sm">
+              {priceLabel(booking.amount_paise)}, booked on {formatDay(booking.created_at)}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <div className="overflow-x-auto rounded-xl border bg-card max-md:hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -216,9 +264,13 @@ export default function CreatorDashboard() {
   const navigate = useNavigate()
   return (
     <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-4xl">Your sessions</h1>
-        <PrimaryButton size="sm" onClick={() => navigate('/creator/sessions/new')}>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="font-display text-[clamp(1.25rem,7vw,1.65rem)] whitespace-nowrap sm:text-4xl">Your sessions</h1>
+        <PrimaryButton
+          size="sm"
+          className="whitespace-nowrap max-sm:min-h-11"
+          onClick={() => navigate('/creator/sessions/new')}
+        >
           New session
         </PrimaryButton>
       </div>

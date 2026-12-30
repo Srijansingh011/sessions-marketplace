@@ -36,11 +36,12 @@ export function ConfirmHold({
           <DialogDescription>{children}</DialogDescription>
         </DialogHeader>
         <DialogFooter className="items-center">
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" className="max-sm:w-full" onClick={onClose}>
             Go back
           </Button>
           <HoldButton
             size="sm"
+            className="max-sm:min-h-11 max-sm:w-full"
             radius={9}
             holdTime={1100}
             fillColor="#b42336"

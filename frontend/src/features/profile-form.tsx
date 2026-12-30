@@ -81,7 +81,7 @@ export function ProfileForm({ user }: { user: Me }) {
             </p>
             <InterestPicker value={interests ?? []} onChange={setInterests} />
           </div>
-          <Button type="submit" size="lg" disabled={update.isPending}>
+          <Button type="submit" size="lg" className="max-sm:w-full" disabled={update.isPending}>
             {update.isPending ? 'Saving' : 'Save profile'}
           </Button>
         </form>

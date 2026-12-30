@@ -70,7 +70,7 @@ export function TeachBand() {
         <Button
           asChild
           size="lg"
-          className="h-12 bg-mist px-6 text-base text-ink hover:bg-white"
+          className="h-12 bg-mist px-6 text-base text-ink hover:bg-white max-sm:w-full"
         >
           <Link to={to}>{user?.role === 'creator' ? 'Create a session' : 'Become a teacher'}</Link>
         </Button>
