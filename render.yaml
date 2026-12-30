@@ -1,0 +1,53 @@
+# Free hosting for the API on Render. The website runs on Vercel (frontend/vercel.json), and
+# PostgreSQL and the images on Supabase. Steps: README, "Free hosting".
+services:
+  - type: web
+    name: prahar-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 8000
+      # 512 MB of memory: one web process, with the background jobs beside it.
+      - key: WEB_CONCURRENCY
+        value: 1
+      - key: RUN_WORKER
+        value: "true"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: PROXY_SECRET
+        generateValue: true
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: prahar-redis
+          property: connectionString
+      - key: ENABLE_DEMO_LOGIN
+        value: "true"
+      - key: SEED_DEMO_DATA
+        value: "true"
+      # Render asks for these once, when the Blueprint is created.
+      - key: PUBLIC_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: S3_PUBLIC_URL
+        sync: false
+
+  - type: keyvalue
+    name: prahar-redis
+    plan: free
+    region: frankfurt
+    maxmemoryPolicy: noeviction
+    ipAllowList: []

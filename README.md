@@ -156,7 +156,7 @@ Every failed request answers with `{"error": {"code", "message", "fields"?}}`.
 
 ## Tests
 
-81 backend tests cover **91%** of the backend's statements, against real PostgreSQL and Redis. Razorpay's
+84 backend tests cover **91%** of the backend's statements, against real PostgreSQL and Redis. Razorpay's
 HTTP API is replaced by a fake, but signatures go through the real code.
 
 | Claim | Checked by |
@@ -301,6 +301,25 @@ not in this repository, and built-in artwork takes their place. To use your own,
 # Frontend with hot reload, using the API from the running stack
 cd frontend && npm install && npm run dev
 ```
+
+## Free hosting
+
+The app also runs on free plans: the website on Vercel, the API with its background jobs and Redis on
+Render, and PostgreSQL and the images on Supabase. Vercel passes `/api` on to Render, so the browser
+still sees one site and the sign-in cookie stays first-party.
+
+1. **Supabase:** create a project with the Data API switched off, a public storage bucket named
+   `media`, and an S3 access key.
+2. **Render:** New → Blueprint, and pick this repository. `render.yaml` sets everything up and asks for
+   the values it can't know. `DATABASE_URL` is Supabase's *session pooler* address, and
+   `S3_PUBLIC_URL` is `https://PROJECT.supabase.co/storage/v1/object/public/media`.
+3. **Vercel:** put your Render address in `frontend/vercel.json`, then run `npx vercel --prod` in
+   `frontend/`. Add `PROXY_SECRET` there with the value Render generated, and deploy once more.
+4. Set `PUBLIC_URL` on Render to the Vercel address, and use that address in your OAuth apps.
+
+What differs from Docker Compose: Render sleeps after 15 quiet minutes and needs about a minute to wake,
+and background jobs pause meanwhile. Nginx is not in front, so only the token bucket limits requests.
+Render's free plan blocks SMTP, so emails are printed in the log.
 
 ## Going to production
 

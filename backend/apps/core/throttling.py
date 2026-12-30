@@ -1,4 +1,5 @@
 import logging
+import secrets
 
 from django.conf import settings
 from redis.exceptions import RedisError
@@ -11,6 +12,11 @@ logger = logging.getLogger(__name__)
 
 def client_ip(request):
     # Nginx overwrites X-Real-IP with the peer address, so clients cannot spoof it.
+    # Where the API can also be reached directly, the trusted proxy proves itself with a secret.
+    if settings.PROXY_SECRET:
+        sent = request.META.get("HTTP_X_PROXY_SECRET", "")
+        if not secrets.compare_digest(sent.encode(), settings.PROXY_SECRET.encode()):
+            return "direct"  # one shared allowance for everyone who goes around the proxy
     return request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "unknown")
 
 

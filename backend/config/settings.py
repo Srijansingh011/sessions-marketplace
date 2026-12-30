@@ -3,6 +3,7 @@
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -30,6 +31,10 @@ if len(SECRET_KEY) < 32:
 PUBLIC_URL = env("PUBLIC_URL", "http://localhost:8080").rstrip("/")
 HTTPS = PUBLIC_URL.startswith("https://")
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):  # set by Render on its own servers
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+# When set, X-Real-IP is only believed on requests that carry this secret (see throttling.py).
+PROXY_SECRET = env("PROXY_SECRET")
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -68,6 +73,16 @@ DATABASES = {
         "CONN_MAX_AGE": 60,
     }
 }
+if env("DATABASE_URL"):  # hosted databases hand out one address with everything in it
+    _url = urlsplit(env("DATABASE_URL").strip())
+    DATABASES["default"].update(
+        NAME=_url.path.lstrip("/"),
+        USER=unquote(_url.username or ""),
+        PASSWORD=unquote(_url.password or ""),
+        HOST=_url.hostname,
+        PORT=str(_url.port or 5432),
+        OPTIONS={"sslmode": "require"},
+    )
 REDIS_URL = env("REDIS_URL", "redis://redis:6379/0")
 
 CELERY_BROKER_URL = REDIS_URL
@@ -184,6 +199,8 @@ STORAGE = {
     "secret_key": env("S3_SECRET_KEY"),
     "bucket": env("S3_BUCKET", "media"),
     "region": env("S3_REGION", "us-east-1"),
+    # Where browsers load images from. Blank: Nginx serves them at /media/ from MinIO.
+    "public_url": env("S3_PUBLIC_URL").rstrip("/"),
 }
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 

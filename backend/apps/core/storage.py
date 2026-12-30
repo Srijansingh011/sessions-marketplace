@@ -1,4 +1,4 @@
-"""S3-compatible object storage (MinIO in Docker)."""
+"""S3-compatible object storage: MinIO in Docker, or a hosted bucket."""
 
 import json
 from functools import lru_cache
@@ -23,6 +23,8 @@ class ObjectStorage:
             region_name=conf["region"],
             config=Config(
                 s3={"addressing_style": "path"},
+                # Not every S3-compatible service accepts the newer checksum headers.
+                request_checksum_calculation="when_required",
                 connect_timeout=3,
                 read_timeout=10,
                 retries={"max_attempts": 2},
@@ -31,6 +33,10 @@ class ObjectStorage:
 
     def ensure_bucket(self):
         """Create the bucket and let anyone read (but not list) the images in it."""
+        if settings.STORAGE["public_url"]:
+            # A hosted bucket is made public in the provider's dashboard: only check it is there.
+            self.client.head_bucket(Bucket=self.bucket)
+            return
         try:
             self.client.head_bucket(Bucket=self.bucket)
         except ClientError:
@@ -73,5 +79,5 @@ def get_storage():
 
 
 def media_url(key):
-    """Nginx serves /media/ from the bucket, so images share the site's origin."""
-    return f"/media/{key}" if key else ""
+    """In Docker, Nginx serves /media/ from the bucket, so images share the site's origin."""
+    return f"{settings.STORAGE['public_url'] or '/media'}/{key}" if key else ""
