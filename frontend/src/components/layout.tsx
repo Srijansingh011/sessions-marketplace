@@ -196,6 +196,9 @@ export function Layout() {
                   My Wellness Journey
                 </Link>
               )}
+              <Link to="/privacy" className="hover:underline">
+                Privacy
+              </Link>
             </nav>
           </div>
         </footer>

@@ -5,6 +5,11 @@
 Sign in with Google or GitHub, browse live wellbeing sessions, and book a seat. Creators publish
 sessions and see who booked. Built for the Ahoum full-stack assignment.
 
+**Live site: <https://prahar-sessions.vercel.app>** · [API docs](https://prahar-sessions.vercel.app/api/docs)
+
+To look around, press **Sign in** and pick *Demo user* or *Demo creator*. It runs on free hosting, so the
+first visit after a quiet spell can take about a minute.
+
 ![Home page](docs/screenshots/home.jpg)
 
 **[Watch the two-minute walkthrough](docs/demo.webm)** (no sound, captions on screen), or jump to
@@ -316,6 +321,9 @@ still sees one site and the sign-in cookie stays first-party.
 3. **Vercel:** put your Render address in `frontend/vercel.json`, then run `npx vercel --prod` in
    `frontend/`. Add `PROXY_SECRET` there with the value Render generated, and deploy once more.
 4. Set `PUBLIC_URL` on Render to the Vercel address, and use that address in your OAuth apps.
+
+Pushing to GitHub doesn't redeploy the website (see the root `vercel.json`): the licensed photos aren't in
+the repository, so it is deployed from a computer that has them.
 
 What differs from Docker Compose: Render sleeps after 15 quiet minutes and needs about a minute to wake,
 and background jobs pause meanwhile. Nginx is not in front, so only the token bucket limits requests.

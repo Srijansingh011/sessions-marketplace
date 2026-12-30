@@ -14,6 +14,7 @@ const BookingPage = lazy(() => import('@/pages/booking'))
 const Journey = lazy(() => import('@/pages/journey'))
 const CreatorDashboard = lazy(() => import('@/pages/creator-dashboard'))
 const SessionEditor = lazy(() => import('@/pages/session-editor'))
+const Privacy = lazy(() => import('@/pages/privacy'))
 
 export default function App() {
   return (
@@ -72,6 +73,7 @@ export default function App() {
               </RequireAuth>
             }
           />
+          <Route path="privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

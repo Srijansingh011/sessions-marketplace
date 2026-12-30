@@ -4,7 +4,7 @@
   "routes": [
     {
       "src": "/api/(.*)",
-      "dest": "https://prahar-api.onrender.com/api/$1",
+      "dest": "https://prahar-api-cesn.onrender.com/api/$1",
       "headers": { "x-vercel-enable-rewrite-caching": "0" },
       "transforms": [
         {
